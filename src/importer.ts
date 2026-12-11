@@ -43,17 +43,18 @@ function toRecipe(r: any, url: string) {
   const servings = parseInt(String(Array.isArray(r.recipeYield) ? r.recipeYield[0] : r.recipeYield || '2'), 10) || 2;
   return {
     title: String(r.name || 'Recept'), source_url: url, servings, steps,
+    image: typeof r.image === 'string' ? r.image : Array.isArray(r.image) ? (typeof r.image[0] === 'string' ? r.image[0] : r.image[0]?.url) : r.image?.url,
     ingredients: (r.recipeIngredient || []).map((l: string) => parseIngredientLine(l)),
   };
 }
 
 /** Platte tekst van een pagina: og:description / og:title / meta description (werkt vaak voor Instagram-onderschriften). */
-export async function pageText(url: string): Promise<string> {
+export async function pageText(url: string): Promise<{ text: string; image: string }> {
   try {
     const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (MealPlanner)' } });
     const html = await res.text();
     const meta = (n: string) => html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${n}["'][^>]+content=["']([^"']*)["']`, 'i'))?.[1] ?? '';
     const dec = (s: string) => s.replace(/&quot;/g, '"').replace(/&#039;|&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-    return dec([meta('og:title'), meta('og:description') || meta('description')].filter(Boolean).join('\n')).trim();
-  } catch { return ''; }
+    return { text: dec([meta('og:title'), meta('og:description') || meta('description')].filter(Boolean).join('\n')).trim(), image: dec(meta('og:image')) };
+  } catch { return { text: '', image: '' }; }
 }

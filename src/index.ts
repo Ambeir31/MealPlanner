@@ -39,8 +39,8 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
   }
   if (path === '/recipes' && m === 'POST') {
     const r: any = await req.json();
-    const res = await db.prepare('INSERT INTO recipes (household,title,source_url,servings,ingredients,steps,main_ingredient,created) VALUES (?,?,?,?,?,?,?,?)')
-      .bind(hh, r.title, r.source_url ?? null, r.servings ?? 2, JSON.stringify(r.ingredients ?? []), r.steps ?? '', (r.main_ingredient ?? '').toLowerCase(), Date.now()).run();
+    const res = await db.prepare('INSERT INTO recipes (household,title,source_url,servings,ingredients,steps,main_ingredient,image,created) VALUES (?,?,?,?,?,?,?,?,?)')
+      .bind(hh, r.title, r.source_url ?? null, r.servings ?? 2, JSON.stringify(r.ingredients ?? []), r.steps ?? '', (r.main_ingredient ?? '').toLowerCase(), r.image ?? null, Date.now()).run();
     return json({ id: res.meta.last_row_id });
   }
   if (path === '/recipes/import' && m === 'POST') {
@@ -48,9 +48,9 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
     if (!text && !image && url) {
       try { return json(await importFromUrl(url)); } catch (e: any) { if (!aiAvailable(env)) throw e; }
       // Geen gestructureerd recept: lees de tekst van de pagina (bv. Instagram-onderschrift) met AI
-      const t = await pageText(url);
+      const { text: t, image: pageImg } = await pageText(url);
       if (!t) throw new Error('Ik kan de tekst van deze link niet lezen. Plak het onderschrift of upload een screenshot.');
-      return json({ ...(await extractRecipe(env, { text: t })), source_url: url });
+      return json({ ...(await extractRecipe(env, { text: t })), source_url: url, image: pageImg || null });
     }
     if (!aiAvailable(env)) throw new Error('AI is nog niet ingesteld.');
     return json({ ...(await extractRecipe(env, { text, image })), source_url: url ?? null });
@@ -59,8 +59,8 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
   let mm = path.match(/^\/recipes\/(\d+)$/);
   if (mm && m === 'PUT') {
     const r: any = await req.json();
-    await db.prepare('UPDATE recipes SET title=?,source_url=?,servings=?,ingredients=?,steps=?,main_ingredient=? WHERE id=? AND household=?')
-      .bind(r.title, r.source_url ?? null, r.servings ?? 2, JSON.stringify(r.ingredients ?? []), r.steps ?? '', (r.main_ingredient ?? '').toLowerCase(), mm[1], hh).run();
+    await db.prepare('UPDATE recipes SET title=?,source_url=?,servings=?,ingredients=?,steps=?,main_ingredient=?,image=? WHERE id=? AND household=?')
+      .bind(r.title, r.source_url ?? null, r.servings ?? 2, JSON.stringify(r.ingredients ?? []), r.steps ?? '', (r.main_ingredient ?? '').toLowerCase(), r.image ?? null, mm[1], hh).run();
     return json({ ok: true });
   }
   if (mm && m === 'DELETE') {
@@ -76,7 +76,7 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
 
   if (path === '/plan' && m === 'GET') {
     const from = url.searchParams.get('from')!, to = url.searchParams.get('to')!;
-    const { results } = await db.prepare('SELECT p.*, r.title FROM plan p LEFT JOIN recipes r ON r.id=p.recipe_id WHERE p.household=? AND date BETWEEN ? AND ?').bind(hh, from, to).all();
+    const { results } = await db.prepare('SELECT p.*, r.title, r.image FROM plan p LEFT JOIN recipes r ON r.id=p.recipe_id WHERE p.household=? AND date BETWEEN ? AND ?').bind(hh, from, to).all();
     return json(results);
   }
   if (path === '/plan' && m === 'PUT') {

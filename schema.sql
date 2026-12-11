@@ -2,7 +2,7 @@ CREATE TABLE IF NOT EXISTS households (code TEXT PRIMARY KEY, created INTEGER, p
 CREATE TABLE IF NOT EXISTS recipes (
   id INTEGER PRIMARY KEY AUTOINCREMENT, household TEXT NOT NULL, title TEXT NOT NULL,
   source_url TEXT, servings INTEGER DEFAULT 2, ingredients TEXT DEFAULT '[]', steps TEXT DEFAULT '',
-  main_ingredient TEXT DEFAULT '', eaten_count INTEGER DEFAULT 0, last_eaten TEXT, created INTEGER
+  main_ingredient TEXT DEFAULT '', image TEXT, eaten_count INTEGER DEFAULT 0, last_eaten TEXT, created INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_recipes_h ON recipes(household);
 CREATE TABLE IF NOT EXISTS ratings (recipe_id INTEGER, person TEXT, stars INTEGER, PRIMARY KEY(recipe_id, person));
