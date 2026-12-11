@@ -11,3 +11,7 @@ run_worker_first = ["/api/*"]
 binding = "DB"
 database_name = "mealplanner"
 database_id = "00000000-0000-0000-0000-000000000000" # vervang na `wrangler d1 create mealplanner`
+
+# Cloudflare Workers AI (gratis laag). Zet later `npx wrangler secret put ANTHROPIC_API_KEY` om over te schakelen op Claude.
+[ai]
+binding = "AI"

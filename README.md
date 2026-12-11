@@ -19,5 +19,5 @@ npm run deploy
 
 ## Status
 v1 klaar: huishouden met deelcode, recepten (handmatig + URL-import), weekplan met afwisselingswaarschuwing, beoordelingen per persoon, boodschappenlijst per winkel/afdeling met afvinken en live verversen.
-Instagram/foto-import via AI werkt zodra `ANTHROPIC_API_KEY` is ingesteld (`npx wrangler secret put ANTHROPIC_API_KEY`; lokaal in `.dev.vars`).
+Instagram/foto-import gebruikt standaard Cloudflare Workers AI (gratis laag, geen sleutel nodig, werkt alleen online of via `wrangler dev --remote`). Als de kwaliteit tegenvalt: `npx wrangler secret put ANTHROPIC_API_KEY`, dan wordt automatisch Claude gebruikt.
 Nog te doen: winkelprijzen, vaste voorkeuren, v2 hergebruik-suggesties.

@@ -1,8 +1,8 @@
 import { aggregate, groupByDept, type Ingredient } from './shopping.ts';
 import { importFromUrl, pageText } from './importer.ts';
-import { extractRecipe } from './ai.ts';
+import { extractRecipe, aiAvailable, type AiEnv } from './ai.ts';
 
-interface Env { DB: D1Database; ASSETS: Fetcher; ANTHROPIC_API_KEY?: string }
+interface Env extends AiEnv { DB: D1Database; ASSETS: Fetcher }
 const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json' } });
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 
@@ -46,14 +46,14 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
   if (path === '/recipes/import' && m === 'POST') {
     const { url, text, image } = (await req.json()) as any;
     if (!text && !image && url) {
-      try { return json(await importFromUrl(url)); } catch (e: any) { if (!env.ANTHROPIC_API_KEY) throw e; }
+      try { return json(await importFromUrl(url)); } catch (e: any) { if (!aiAvailable(env)) throw e; }
       // Geen gestructureerd recept: lees de tekst van de pagina (bv. Instagram-onderschrift) met AI
       const t = await pageText(url);
       if (!t) throw new Error('Ik kan de tekst van deze link niet lezen. Plak het onderschrift of upload een screenshot.');
-      return json({ ...(await extractRecipe(env.ANTHROPIC_API_KEY, { text: t })), source_url: url });
+      return json({ ...(await extractRecipe(env, { text: t })), source_url: url });
     }
-    if (!env.ANTHROPIC_API_KEY) throw new Error('AI is nog niet ingesteld (ANTHROPIC_API_KEY ontbreekt).');
-    return json({ ...(await extractRecipe(env.ANTHROPIC_API_KEY, { text, image })), source_url: url ?? null });
+    if (!aiAvailable(env)) throw new Error('AI is nog niet ingesteld.');
+    return json({ ...(await extractRecipe(env, { text, image })), source_url: url ?? null });
   }
 
   let mm = path.match(/^\/recipes\/(\d+)$/);

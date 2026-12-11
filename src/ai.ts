@@ -7,14 +7,23 @@ Antwoord ENKEL met JSON in dit formaat, in het Nederlands:
 - steps: genummerde stappen gescheiden door nieuwe regels
 - Staat er geen recept in, antwoord {"error": "geen recept gevonden"}.`;
 
-export async function extractRecipe(apiKey: string, input: { text?: string; image?: string }) {
+export interface AiEnv { ANTHROPIC_API_KEY?: string; AI?: { run(model: string, input: unknown): Promise<any> } }
+export const aiAvailable = (env: AiEnv) => !!(env.ANTHROPIC_API_KEY || env.AI);
+
+/** Gebruikt Anthropic als er een sleutel is, anders Cloudflare Workers AI (gratis laag). */
+export async function extractRecipe(env: AiEnv, input: { text?: string; image?: string }) {
+  if (!aiAvailable(env)) throw new Error('AI is nog niet ingesteld.');
+  const prompt = `${PROMPT}\n\n${input.text ? 'Tekst:\n' + input.text : 'Zie afbeelding.'}`;
+  if (input.image && !/^data:image\/[\w+.-]+;base64,.+$/.test(input.image)) throw new Error('Ongeldige afbeelding');
+  const txt = env.ANTHROPIC_API_KEY ? await viaAnthropic(env.ANTHROPIC_API_KEY, prompt, input.image) : await viaWorkersAi(env.AI!, prompt, input.image);
+  return parse(txt);
+}
+
+async function viaAnthropic(apiKey: string, prompt: string, image?: string): Promise<string> {
   const content: any[] = [];
-  if (input.image) {
-    const m = input.image.match(/^data:(image\/[\w+.-]+);base64,(.+)$/);
-    if (!m) throw new Error('Ongeldige afbeelding');
-    content.push({ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } });
-  }
-  content.push({ type: 'text', text: `${PROMPT}\n\n${input.text ? 'Tekst:\n' + input.text : 'Zie afbeelding.'}` });
+  const m = image?.match(/^data:(image\/[\w+.-]+);base64,(.+)$/);
+  if (m) content.push({ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } });
+  content.push({ type: 'text', text: prompt });
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
@@ -22,8 +31,22 @@ export async function extractRecipe(apiKey: string, input: { text?: string; imag
   });
   if (!res.ok) throw new Error(`AI-fout (${res.status})`);
   const data: any = await res.json();
-  const txt: string = data.content?.find((c: any) => c.type === 'text')?.text ?? '';
-  const j = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1));
+  return data.content?.find((c: any) => c.type === 'text')?.text ?? '';
+}
+
+async function viaWorkersAi(ai: NonNullable<AiEnv['AI']>, prompt: string, image?: string): Promise<string> {
+  const model = image ? '@cf/meta/llama-4-scout-17b-16e-instruct' : '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+  const content = image ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: image } }] : prompt;
+  const out = await ai.run(model, { messages: [{ role: 'user', content }], max_tokens: 2000, temperature: 0.1 });
+  const r = out?.response ?? out?.choices?.[0]?.message?.content ?? '';
+  return typeof r === 'string' ? r : JSON.stringify(r);
+}
+
+function parse(txt: string) {
+  const a = txt.indexOf('{'), b = txt.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('De AI gaf geen bruikbaar antwoord. Probeer opnieuw of tik het recept in.');
+  let j: any;
+  try { j = JSON.parse(txt.slice(a, b + 1)); } catch { throw new Error('De AI gaf geen bruikbaar antwoord. Probeer opnieuw of tik het recept in.'); }
   if (j.error) throw new Error('Geen recept gevonden in deze tekst/afbeelding.');
   const ingredients: Ingredient[] = (j.ingredients ?? []).map((i: any) => ({ name: String(i.name), qty: i.qty ?? undefined, unit: i.unit ?? undefined, dept: guessDept(String(i.name)) }));
   return { title: String(j.title || 'Recept'), servings: Number(j.servings) || 2, main_ingredient: String(j.main_ingredient || ''), ingredients, steps: String(j.steps || '') };
