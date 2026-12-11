@@ -154,7 +154,7 @@ function viewRecipe(r) {
 /* ---------- Gegeten (historiek) ---------- */
 function renderHistory() {
   const list = S.recipes.filter(r => r.eaten_count > 0).sort((a, b) => (b.last_eaten || '').localeCompare(a.last_eaten || ''));
-  app.innerHTML = `<h3>Wat we al gegeten hebben</h3>${list.map(r => `<div class="card" data-id="${r.id}"><div class="rc" style="margin:0 0 8px">${pic(r)}<div class="rb"><b>${esc(r.title)}</b>
+  app.innerHTML = `<h3>Database: alles wat we al gegeten hebben</h3>${list.map(r => `<div class="card" data-id="${r.id}"><div class="rc" style="margin:0 0 8px">${pic(r)}<div class="rb"><b>${esc(r.title)}</b>
   <div class="muted">${r.eaten_count}× gegeten · laatst op ${r.last_eaten} · ⭐${avg(r).toFixed(1)}</div></div></div>
   <div class="row"><button class="sec view">Bekijken</button><button class="pri plan">Opnieuw inplannen</button></div></div>`).join('') || '<p class="muted">Hier verschijnen gerechten zodra hun dag voorbij is.</p>'}`;
   app.querySelectorAll('.card').forEach(c => { const r = S.recipes.find(x => x.id === +c.dataset.id);
