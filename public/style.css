@@ -13,3 +13,4 @@ input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border
 .warn{color:#c92a2a;font-size:.8rem}.dept{font-weight:700;margin-top:12px;color:var(--o)}
 .item{display:flex;gap:10px;align-items:center;padding:8px 0}.item input{width:auto}.item.done span{text-decoration:line-through;color:#aaa}
 .stars button{border:0;background:none;font-size:1.3rem;padding:0}.stars .on{color:#f59f00}
+a.btn{display:inline-block;text-decoration:none;border-radius:10px;padding:10px 14px;margin:6px 0}

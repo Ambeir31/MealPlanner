@@ -19,4 +19,5 @@ npm run deploy
 
 ## Status
 v1 klaar: huishouden met deelcode, recepten (handmatig + URL-import), weekplan met afwisselingswaarschuwing, beoordelingen per persoon, boodschappenlijst per winkel/afdeling met afvinken en live verversen.
-Nog te doen: winkelprijzen, AI-import (foto/screenshot/Instagram), v2 hergebruik-suggesties.
+Instagram/foto-import via AI werkt zodra `ANTHROPIC_API_KEY` is ingesteld (`npx wrangler secret put ANTHROPIC_API_KEY`; lokaal in `.dev.vars`).
+Nog te doen: winkelprijzen, vaste voorkeuren, v2 hergebruik-suggesties.

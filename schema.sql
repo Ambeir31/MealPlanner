@@ -8,6 +8,6 @@ CREATE INDEX IF NOT EXISTS idx_recipes_h ON recipes(household);
 CREATE TABLE IF NOT EXISTS ratings (recipe_id INTEGER, person TEXT, stars INTEGER, PRIMARY KEY(recipe_id, person));
 CREATE TABLE IF NOT EXISTS plan (
   id INTEGER PRIMARY KEY AUTOINCREMENT, household TEXT NOT NULL, date TEXT NOT NULL, slot TEXT NOT NULL,
-  recipe_id INTEGER, note TEXT DEFAULT '', UNIQUE(household, date, slot)
+  recipe_id INTEGER, note TEXT DEFAULT '', eaten INTEGER DEFAULT 0, UNIQUE(household, date, slot)
 );
 CREATE TABLE IF NOT EXISTS checks (household TEXT, week TEXT, key TEXT, checked INTEGER, PRIMARY KEY(household, week, key));

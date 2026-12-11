@@ -1,7 +1,8 @@
 import { aggregate, groupByDept, type Ingredient } from './shopping.ts';
-import { importFromUrl } from './importer.ts';
+import { importFromUrl, pageText } from './importer.ts';
+import { extractRecipe } from './ai.ts';
 
-interface Env { DB: D1Database; ASSETS: Fetcher }
+interface Env { DB: D1Database; ASSETS: Fetcher; ANTHROPIC_API_KEY?: string }
 const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json' } });
 const newCode = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 
@@ -27,6 +28,12 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
   if (!ok) return json({ error: 'Onbekende code' }, 401);
 
   if (path === '/recipes' && m === 'GET') {
+    // Alles wat in het verleden gepland stond telt als gegeten
+    const today = new Date().toISOString().slice(0, 10);
+    await db.batch([
+      db.prepare('UPDATE recipes SET eaten_count = eaten_count + (SELECT COUNT(*) FROM plan WHERE recipe_id=recipes.id AND household=? AND date<? AND eaten=0), last_eaten = COALESCE((SELECT MAX(date) FROM plan WHERE recipe_id=recipes.id AND household=? AND date<? AND eaten=0), last_eaten) WHERE household=?').bind(hh, today, hh, today, hh),
+      db.prepare('UPDATE plan SET eaten=1 WHERE household=? AND date<? AND eaten=0 AND recipe_id IS NOT NULL').bind(hh, today),
+    ]);
     const { results } = await db.prepare(`SELECT r.*, (SELECT json_group_object(person, stars) FROM ratings WHERE recipe_id=r.id) AS ratings FROM recipes r WHERE household=? ORDER BY title`).bind(hh).all();
     return json(results.map((r: any) => ({ ...r, ingredients: JSON.parse(r.ingredients), ratings: JSON.parse(r.ratings || '{}') })));
   }
@@ -36,7 +43,18 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
       .bind(hh, r.title, r.source_url ?? null, r.servings ?? 2, JSON.stringify(r.ingredients ?? []), r.steps ?? '', (r.main_ingredient ?? '').toLowerCase(), Date.now()).run();
     return json({ id: res.meta.last_row_id });
   }
-  if (path === '/recipes/import' && m === 'POST') return json(await importFromUrl(((await req.json()) as any).url));
+  if (path === '/recipes/import' && m === 'POST') {
+    const { url, text, image } = (await req.json()) as any;
+    if (!text && !image && url) {
+      try { return json(await importFromUrl(url)); } catch (e: any) { if (!env.ANTHROPIC_API_KEY) throw e; }
+      // Geen gestructureerd recept: lees de tekst van de pagina (bv. Instagram-onderschrift) met AI
+      const t = await pageText(url);
+      if (!t) throw new Error('Ik kan de tekst van deze link niet lezen. Plak het onderschrift of upload een screenshot.');
+      return json({ ...(await extractRecipe(env.ANTHROPIC_API_KEY, { text: t })), source_url: url });
+    }
+    if (!env.ANTHROPIC_API_KEY) throw new Error('AI is nog niet ingesteld (ANTHROPIC_API_KEY ontbreekt).');
+    return json({ ...(await extractRecipe(env.ANTHROPIC_API_KEY, { text, image })), source_url: url ?? null });
+  }
 
   let mm = path.match(/^\/recipes\/(\d+)$/);
   if (mm && m === 'PUT') {

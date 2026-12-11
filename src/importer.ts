@@ -46,3 +46,14 @@ function toRecipe(r: any, url: string) {
     ingredients: (r.recipeIngredient || []).map((l: string) => parseIngredientLine(l)),
   };
 }
+
+/** Platte tekst van een pagina: og:description / og:title / meta description (werkt vaak voor Instagram-onderschriften). */
+export async function pageText(url: string): Promise<string> {
+  try {
+    const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (MealPlanner)' } });
+    const html = await res.text();
+    const meta = (n: string) => html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${n}["'][^>]+content=["']([^"']*)["']`, 'i'))?.[1] ?? '';
+    const dec = (s: string) => s.replace(/&quot;/g, '"').replace(/&#039;|&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    return dec([meta('og:title'), meta('og:description') || meta('description')].filter(Boolean).join('\n')).trim();
+  } catch { return ''; }
+}
