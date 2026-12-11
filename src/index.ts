@@ -1,0 +1,91 @@
+import { aggregate, groupByDept, type Ingredient } from './shopping.ts';
+import { importFromUrl } from './importer.ts';
+
+interface Env { DB: D1Database; ASSETS: Fetcher }
+const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json' } });
+const newCode = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    try { return await route(req, url, env); }
+    catch (e: any) { return json({ error: e.message || 'Fout' }, 500); }
+  },
+};
+
+async function route(req: Request, url: URL, env: Env): Promise<Response> {
+  const db = env.DB, path = url.pathname.replace(/^\/api/, ''), m = req.method;
+
+  if (path === '/household' && m === 'POST') {
+    const code = newCode();
+    await db.prepare('INSERT INTO households (code, created) VALUES (?, ?)').bind(code, Date.now()).run();
+    return json({ code });
+  }
+  const hh = req.headers.get('x-household') || '';
+  const ok = hh.length >= 8 && await db.prepare('SELECT 1 FROM households WHERE code=?').bind(hh).first();
+  if (!ok) return json({ error: 'Onbekende code' }, 401);
+
+  if (path === '/recipes' && m === 'GET') {
+    const { results } = await db.prepare(`SELECT r.*, (SELECT json_group_object(person, stars) FROM ratings WHERE recipe_id=r.id) AS ratings FROM recipes r WHERE household=? ORDER BY title`).bind(hh).all();
+    return json(results.map((r: any) => ({ ...r, ingredients: JSON.parse(r.ingredients), ratings: JSON.parse(r.ratings || '{}') })));
+  }
+  if (path === '/recipes' && m === 'POST') {
+    const r: any = await req.json();
+    const res = await db.prepare('INSERT INTO recipes (household,title,source_url,servings,ingredients,steps,main_ingredient,created) VALUES (?,?,?,?,?,?,?,?)')
+      .bind(hh, r.title, r.source_url ?? null, r.servings ?? 2, JSON.stringify(r.ingredients ?? []), r.steps ?? '', (r.main_ingredient ?? '').toLowerCase(), Date.now()).run();
+    return json({ id: res.meta.last_row_id });
+  }
+  if (path === '/recipes/import' && m === 'POST') return json(await importFromUrl(((await req.json()) as any).url));
+
+  let mm = path.match(/^\/recipes\/(\d+)$/);
+  if (mm && m === 'PUT') {
+    const r: any = await req.json();
+    await db.prepare('UPDATE recipes SET title=?,source_url=?,servings=?,ingredients=?,steps=?,main_ingredient=? WHERE id=? AND household=?')
+      .bind(r.title, r.source_url ?? null, r.servings ?? 2, JSON.stringify(r.ingredients ?? []), r.steps ?? '', (r.main_ingredient ?? '').toLowerCase(), mm[1], hh).run();
+    return json({ ok: true });
+  }
+  if (mm && m === 'DELETE') {
+    await db.batch([db.prepare('DELETE FROM recipes WHERE id=? AND household=?').bind(mm[1], hh), db.prepare('DELETE FROM plan WHERE recipe_id=? AND household=?').bind(mm[1], hh)]);
+    return json({ ok: true });
+  }
+  mm = path.match(/^\/recipes\/(\d+)\/rate$/);
+  if (mm && m === 'POST') {
+    const { person, stars } = (await req.json()) as any;
+    await db.prepare('INSERT INTO ratings (recipe_id,person,stars) VALUES (?,?,?) ON CONFLICT(recipe_id,person) DO UPDATE SET stars=excluded.stars').bind(mm[1], person, stars).run();
+    return json({ ok: true });
+  }
+
+  if (path === '/plan' && m === 'GET') {
+    const from = url.searchParams.get('from')!, to = url.searchParams.get('to')!;
+    const { results } = await db.prepare('SELECT p.*, r.title FROM plan p LEFT JOIN recipes r ON r.id=p.recipe_id WHERE p.household=? AND date BETWEEN ? AND ?').bind(hh, from, to).all();
+    return json(results);
+  }
+  if (path === '/plan' && m === 'PUT') {
+    const { date, slot, recipe_id, note } = (await req.json()) as any;
+    if (recipe_id == null && !note) await db.prepare('DELETE FROM plan WHERE household=? AND date=? AND slot=?').bind(hh, date, slot).run();
+    else await db.prepare('INSERT INTO plan (household,date,slot,recipe_id,note) VALUES (?,?,?,?,?) ON CONFLICT(household,date,slot) DO UPDATE SET recipe_id=excluded.recipe_id, note=excluded.note').bind(hh, date, slot, recipe_id ?? null, note ?? '').run();
+    return json({ ok: true });
+  }
+  if (path === '/plan/eaten' && m === 'POST') {
+    const { date, slot } = (await req.json()) as any;
+    const p: any = await db.prepare('SELECT recipe_id FROM plan WHERE household=? AND date=? AND slot=?').bind(hh, date, slot).first();
+    if (p?.recipe_id) await db.prepare('UPDATE recipes SET eaten_count=eaten_count+1, last_eaten=? WHERE id=?').bind(date, p.recipe_id).run();
+    return json({ ok: true });
+  }
+
+  if (path === '/shopping' && m === 'GET') {
+    const from = url.searchParams.get('from')!, to = url.searchParams.get('to')!, store = url.searchParams.get('store') || 'colruyt';
+    const { results } = await db.prepare('SELECT r.ingredients, r.servings FROM plan p JOIN recipes r ON r.id=p.recipe_id WHERE p.household=? AND p.date BETWEEN ? AND ? AND p.slot != \'lunch_leftover\'').bind(hh, from, to).all();
+    const list = aggregate(results.map((r: any) => ({ ingredients: JSON.parse(r.ingredients) as Ingredient[], scale: 2 / (r.servings || 2) })));
+    const checks = (await db.prepare('SELECT key,checked FROM checks WHERE household=? AND week=?').bind(hh, from).all()).results as any[];
+    const done = new Set(checks.filter(c => c.checked).map(c => c.key));
+    return json(groupByDept(list, store).map(g => ({ ...g, items: g.items.map(i => ({ ...i, checked: done.has(i.key) })) })));
+  }
+  if (path === '/shopping/check' && m === 'POST') {
+    const { week, key, checked } = (await req.json()) as any;
+    await db.prepare('INSERT INTO checks (household,week,key,checked) VALUES (?,?,?,?) ON CONFLICT(household,week,key) DO UPDATE SET checked=excluded.checked').bind(hh, week, key, checked ? 1 : 0).run();
+    return json({ ok: true });
+  }
+  return json({ error: 'Niet gevonden' }, 404);
+}

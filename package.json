@@ -1,0 +1,17 @@
+{
+  "name": "mealplanner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local",
+    "db:init": "wrangler d1 execute mealplanner --local --file=schema.sql",
+    "deploy": "wrangler deploy",
+    "test": "node --experimental-strip-types --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0",
+    "@cloudflare/workers-types": "^4.0.0",
+    "typescript": "^5.5.0"
+  }
+}
