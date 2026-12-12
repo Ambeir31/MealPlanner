@@ -11,3 +11,4 @@ CREATE TABLE IF NOT EXISTS plan (
   recipe_id INTEGER, note TEXT DEFAULT '', eaten INTEGER DEFAULT 0, UNIQUE(household, date, slot)
 );
 CREATE TABLE IF NOT EXISTS checks (household TEXT, week TEXT, key TEXT, checked INTEGER, PRIMARY KEY(household, week, key));
+CREATE TABLE IF NOT EXISTS attempts (ip TEXT, bucket INTEGER, n INTEGER, PRIMARY KEY(ip, bucket));

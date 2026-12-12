@@ -70,10 +70,23 @@ async function start() {
 function go(t) { S.tab = t; S.pending = t === 'search' || t === 'db' ? S.pending : null; render(); scrollTo(0, 0); }
 function welcome() {
   nav.hidden = true;
-  app.innerHTML = `<div class="top"><div><h1>MealPlanner</h1><small>Samen plannen wat jullie eten</small></div></div><div class="card"><h3 style="margin-top:0">Welkom!</h3><button class="pri" id="new" style="width:100%">Nieuw huishouden starten</button>
-  <p class="muted">Of voer de code in die je vriend(in) deelde:</p><input id="c" placeholder="Code"><button class="sec" id="join" style="width:100%">Deelnemen</button></div>`;
-  $('#new').onclick = async () => { localStorage.code = S.code = (await api('/household', { method: 'POST' })).code; start(); };
-  $('#join').onclick = () => { if ($('#c').value.trim()) { localStorage.code = S.code = $('#c').value.trim(); start(); } };
+  app.innerHTML = `<div class="top"><div><h1>MealPlanner</h1><small>Samen plannen wat jullie eten</small></div></div>
+  <div class="card"><h3 style="margin-top:0">Nieuw huishouden starten</h3><p class="muted">Kies zelf een code van 6 tot 12 cijfers. Jullie delen die met elkaar om samen in dezelfde planning te zitten.</p>
+  <input id="nc" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="Jouw code, bv. 482915" autocomplete="off"><p class="warn" id="e1"></p>
+  <button class="pri" id="new" style="width:100%">Huishouden starten</button></div>
+  <div class="card"><h3 style="margin-top:0">Deelnemen aan een huishouden</h3><input id="c" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="Code" autocomplete="off"><p class="warn" id="e2"></p>
+  <button class="sec" id="join" style="width:100%">Deelnemen</button></div>`;
+  const digits = e => { e.target.value = e.target.value.replace(/\D/g, ''); };
+  $('#nc').oninput = digits; $('#c').oninput = digits;
+  $('#new').onclick = async () => {
+    const code = $('#nc').value;
+    if (!/^\d{6,12}$/.test(code)) { $('#e1').textContent = 'Kies een code van 6 tot 12 cijfers.'; return; }
+    try { await rawApi('/household', { method: 'POST', body: { code } }); localStorage.code = S.code = code; start(); } catch (e) { $('#e1').textContent = e.message; }
+  };
+  $('#join').onclick = async () => {
+    const code = $('#c').value.trim(); if (!code) return;
+    try { await rawApi('/household/join', { method: 'POST', body: { code } }); localStorage.code = S.code = code; start(); } catch (e) { $('#e2').textContent = e.message; }
+  };
 }
 function pickPerson() {
   nav.hidden = true;
@@ -287,11 +300,20 @@ function renderShop() {
 function renderSettings() {
   S.sub = true; nav.hidden = true; scrollTo(0, 0);
   app.innerHTML = `<div class="top"><h1>Instellingen</h1><button class="avatar" id="back" style="background:var(--card2);color:var(--tx)">${ic('back')}</button></div>
-  <div class="card"><b>Deel dit huishouden</b><p class="muted">Wie deze link opent, komt in jullie huishouden.</p><input readonly value="${location.origin}/?code=${S.code}" onclick="this.select()"></div>
+  <div class="card"><b>Code van jullie huishouden</b><div style="font-size:2rem;font-weight:700;letter-spacing:.12em;margin:6px 0">${esc(S.code)}</div>
+  <p class="muted">Wie deze code intikt of de link opent, komt in jullie huishouden. Deel hem alleen met mensen die je vertrouwt.</p><input readonly value="${location.origin}/?code=${S.code}" onclick="this.select()"></div>
+  <div class="card"><b>Code wijzigen</b><p class="muted">Kies een nieuwe code van 6 tot 12 cijfers. Andere toestellen moeten daarna de nieuwe code invoeren.</p>
+  <input id="newcode" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="Nieuwe code"><p class="warn" id="ce"></p><button class="sec" id="chg" style="width:100%">Code wijzigen</button></div>
   <div class="card"><b>Jouw naam</b><input id="nm" value="${esc(S.person)}"><button class="sec" id="svn" style="width:100%">Naam opslaan</button></div>
   <div class="card"><button class="sec" id="leave" style="width:100%">Dit toestel loskoppelen</button><p class="muted">Je gegevens blijven bestaan; je kan opnieuw deelnemen met de link.</p>
   <button class="sec danger" id="wipe" style="width:100%">Huishouden verwijderen</button></div>`;
   $('#back').onclick = () => render();
+  $('#newcode').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); };
+  $('#chg').onclick = async () => {
+    const code = $('#newcode').value;
+    if (!/^\d{6,12}$/.test(code)) { $('#ce').textContent = 'Kies een code van 6 tot 12 cijfers.'; return; }
+    try { await api('/household/code', { method: 'PUT', body: { code } }); localStorage.code = S.code = code; S.cache = {}; renderSettings(); } catch (e) { $('#ce').textContent = e.message; }
+  };
   $('#svn').onclick = () => { if ($('#nm').value.trim()) { localStorage.person = S.person = $('#nm').value.trim(); render(); } };
   $('#leave').onclick = () => { if (confirm('Dit toestel loskoppelen?')) { localStorage.clear(); location.href = '/'; } };
   $('#wipe').onclick = async () => {

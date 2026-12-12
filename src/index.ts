@@ -1,6 +1,7 @@
 import { aggregate, groupByDept, type Ingredient } from './shopping.ts';
 import { importFromUrl, pageText } from './importer.ts';
 import { extractRecipe, generateRecipe, aiAvailable, type AiEnv } from './ai.ts';
+import { validCode, randomCode, MAX_FAILS, BUCKET_MS } from './code.ts';
 import { searchOnline, fetchMeal, mealToText, mealToRecipe } from './discover.ts';
 
 interface Env extends AiEnv { DB: D1Database; ASSETS: Fetcher }
@@ -19,15 +20,48 @@ export default {
 async function route(req: Request, url: URL, env: Env): Promise<Response> {
   const db = env.DB, path = url.pathname.replace(/^\/api/, ''), m = req.method;
 
+  // Rem op raden: te veel foute pogingen vanaf hetzelfde IP-adres worden tijdelijk geblokkeerd
+  const ip = req.headers.get('cf-connecting-ip') || 'lokaal', bucket = Math.floor(Date.now() / BUCKET_MS);
+  const fails = ((await db.prepare('SELECT n FROM attempts WHERE ip=? AND bucket=?').bind(ip, bucket).first()) as any)?.n ?? 0;
+  if (fails >= MAX_FAILS) return json({ error: 'Te veel foute pogingen. Probeer het over enkele minuten opnieuw.' }, 429);
+  const fail = async (msg: string, status: number) => {
+    await db.batch([
+      db.prepare('INSERT INTO attempts (ip,bucket,n) VALUES (?,?,1) ON CONFLICT(ip,bucket) DO UPDATE SET n=n+1').bind(ip, bucket),
+      db.prepare('DELETE FROM attempts WHERE bucket < ?').bind(bucket - 2),
+    ]);
+    return json({ error: msg }, status);
+  };
+
   if (path === '/household' && m === 'POST') {
-    const code = newCode();
+    const body: any = await req.json().catch(() => ({}));
+    const code = body.code === undefined ? randomCode() : body.code;
+    if (!validCode(code)) return json({ error: 'Kies een code van 6 tot 12 cijfers.' }, 400);
+    if (await db.prepare('SELECT 1 FROM households WHERE code=?').bind(code).first()) return fail('Deze code is al in gebruik. Kies een andere.', 409);
     await db.prepare('INSERT INTO households (code, created) VALUES (?, ?)').bind(code, Date.now()).run();
     return json({ code });
   }
+  if (path === '/household/join' && m === 'POST') {
+    const { code } = (await req.json().catch(() => ({}))) as any;
+    if (typeof code !== 'string' || !(await db.prepare('SELECT 1 FROM households WHERE code=?').bind(code.trim()).first())) return fail('Onbekende code.', 404);
+    return json({ ok: true });
+  }
   const hh = req.headers.get('x-household') || '';
-  const ok = hh.length >= 8 && await db.prepare('SELECT 1 FROM households WHERE code=?').bind(hh).first();
-  if (!ok) return json({ error: 'Onbekende code' }, 401);
+  const ok = hh.length >= 6 && await db.prepare('SELECT 1 FROM households WHERE code=?').bind(hh).first();
+  if (!ok) return fail('Onbekende code', 401);
 
+  if (path === '/household/code' && m === 'PUT') {
+    const { code } = (await req.json().catch(() => ({}))) as any;
+    if (!validCode(code)) return json({ error: 'Kies een code van 6 tot 12 cijfers.' }, 400);
+    if (code === hh) return json({ code });
+    if (await db.prepare('SELECT 1 FROM households WHERE code=?').bind(code).first()) return fail('Deze code is al in gebruik. Kies een andere.', 409);
+    await db.batch([
+      db.prepare('UPDATE households SET code=? WHERE code=?').bind(code, hh),
+      db.prepare('UPDATE recipes SET household=? WHERE household=?').bind(code, hh),
+      db.prepare('UPDATE plan SET household=? WHERE household=?').bind(code, hh),
+      db.prepare('UPDATE checks SET household=? WHERE household=?').bind(code, hh),
+    ]);
+    return json({ code });
+  }
   if (path === '/household' && m === 'DELETE') {
     await db.batch([
       db.prepare('DELETE FROM ratings WHERE recipe_id IN (SELECT id FROM recipes WHERE household=?)').bind(hh),

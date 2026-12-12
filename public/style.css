@@ -55,3 +55,4 @@ a.big{display:block;text-align:center;text-decoration:none;margin:10px 0}a{color
 .dept{font-weight:700;margin:18px 0 4px;color:var(--ac);font-size:.9rem;text-transform:uppercase;letter-spacing:.05em}.item{display:flex;gap:12px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}
 .bar{height:8px;background:var(--card2);border-radius:8px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--ac);border-radius:8px}
 .spin{color:var(--mut);padding:14px 4px}
+.warn{color:var(--danger);font-size:.85rem;margin:4px 0;min-height:0}.warn:empty{display:none}
