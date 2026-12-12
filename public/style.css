@@ -77,3 +77,7 @@ input.sw:checked{background:var(--ac);border-color:transparent}input.sw:checked:
 .cook .btns{display:flex;gap:12px}.cook .btns button{flex:1;padding:18px;font-size:1.1rem}.cook .ing{position:absolute;inset:70px 14px 100px;background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:16px;overflow:auto;box-shadow:var(--sh)}
 .chips .t{display:flex;align-items:center;gap:6px}
 #fd button{padding-left:4px;padding-right:4px;min-width:0}
+.ld{display:inline-flex;align-items:center;gap:10px;color:var(--ac)}.ld span{color:var(--mut)}.pri .ld,.pri .ld span{color:var(--acon)}
+.spin{display:flex;justify-content:center}
+@media(prefers-reduced-motion:reduce){.ld svg{animation:ldp 1.4s ease-in-out infinite}.ld animate{display:none}}
+@keyframes ldp{50%{opacity:.4}}

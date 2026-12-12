@@ -41,6 +41,9 @@ const IC = {
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/>', fish: '<path d="M3 12c3-5 9-6 13-3l5-3v12l-5-3c-4 3-10 2-13-3z"/><circle cx="8" cy="11" r=".8"/>', share: '<path d="M12 15V3M8 7l4-4 4 4M5 12v7h14v-7"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', minus: '<path d="M5 12h14"/>', check: '<path d="M5 12l5 5 9-10"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', cook: '<path d="M4 11h16v3a6 6 0 01-6 6h-4a6 6 0 01-6-6zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
 };
+// Metaballs-loader: twee bolletjes die in elkaar vloeien (SVG-filter, geen extra bibliotheek)
+let mbN = 0;
+const loader = (size = 36, text = '') => { const id = 'mb' + ++mbN; return `<span class="ld" role="status" aria-label="${esc(text || 'Laden')}"><svg width="${size}" height="${size}" viewBox="0 0 100 100"><defs><filter id="${id}"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/></filter></defs><g filter="url(#${id})" fill="currentColor"><circle cy="50" r="15" cx="30"><animate attributeName="cx" values="30;70;30" keyTimes="0;.5;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1" dur="1.6s" repeatCount="indefinite"/></circle><circle cy="50" r="15" cx="70"><animate attributeName="cx" values="70;30;70" keyTimes="0;.5;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1" dur="1.6s" repeatCount="indefinite"/></circle></g></svg>${text ? `<span>${esc(text)}</span>` : ''}</span>`; };
 const ic = n => `<svg class="i" viewBox="0 0 24 24">${IC[n]}</svg>`;
 const bg = (img, shade = '') => `background-image:${shade}url('${esc(img || '')}')`;
 const SHADE = 'linear-gradient(transparent 25%,rgba(0,0,0,.72)),';
@@ -234,9 +237,9 @@ function renderSearch() {
   const run = async (q, id) => {
     const mine = search(q).filter(x => allowed(x.r));
     $('#res').innerHTML = `<h2>Mijn recepten</h2>${mine.map(x => rc(x)).join('') || '<p class="muted">Niets in je eigen recepten.</p>'}
-      <h2>Online</h2><div id="on" class="spin">Zoeken…</div><button class="pri" id="ai" style="width:100%;margin-top:14px">${ic('spark')} Laat AI een recept maken voor "${esc(q)}"</button>`;
+      <h2>Online</h2><div id="on" class="spin">${loader(36, 'Online zoeken…')}</div><button class="pri" id="ai" style="width:100%;margin-top:14px">${ic('spark')} Laat AI een recept maken voor "${esc(q)}"</button>`;
     $('#res').querySelectorAll('.rc').forEach(b => b.onclick = () => openMine(S.recipes.find(r => r.id === +b.dataset.id)));
-    $('#ai').onclick = async () => { $('#ai').disabled = true; $('#ai').textContent = 'AI schrijft het recept…'; try { editRecipe(await api('/ai/recipe', { method: 'POST', body: { query: q + (S.pending && isFishDay(S.pending.date) ? ' (een visgerecht)' : '') } })); } catch (e) { $('#ai').textContent = e.message; } };
+    $('#ai').onclick = async () => { $('#ai').disabled = true; $('#ai').innerHTML = loader(28, 'AI schrijft het recept…'); try { editRecipe(await api('/ai/recipe', { method: 'POST', body: { query: q + (S.pending && isFishDay(S.pending.date) ? ' (een visgerecht)' : '') } })); } catch (e) { $('#ai').textContent = e.message; } };
     try { const on = await api('/discover?q=' + encodeURIComponent(q)); if (id !== seq || !$('#on')) return;
       $('#on').outerHTML = on.length ? `<div class="grid">${on.filter(m => !blockedBy({ title: m.title, ingredients: [] }, S.prefs)).map(m => `<button class="gc" data-m="${m.id}"><div class="pic" style="${bg(m.image)}"></div><div class="t"><b>${esc(m.title)}</b><span class="muted">${esc(m.info)}</span></div></button>`).join('')}</div>` : '<p class="muted">Niets online gevonden. Probeer het AI-recept.</p>';
       $('#res').querySelectorAll('.gc').forEach(b => b.onclick = async () => { b.style.opacity = .5; try { editRecipe(await api('/discover/import', { method: 'POST', body: { id: b.dataset.m } })); } catch (e) { alert(e.message); b.style.opacity = 1; } });
@@ -329,7 +332,7 @@ function editRecipe(r = { title: '', servings: S.prefs.people, ingredients: [], 
     const m = l.match(/^([\d.,\/]+)?\s*(g|kg|ml|l|el|tl|stuks?|blik(?:ken)?|teentjes?)?\s*(.+)$/i), q = m[1] ? Number(m[1].replace(',', '.')) : undefined;
     return { name: m[3], qty: Number.isNaN(q) ? undefined : q, unit: m[2] || undefined }; });
   const back = () => (r.id ? viewRecipe(r) : render()); $('#back').onclick = back; $('#back2').onclick = back;
-  if ($('#imp')) $('#imp').onclick = async () => { $('#msg').textContent = 'Bezig…'; try {
+  if ($('#imp')) $('#imp').onclick = async () => { $('#msg').innerHTML = loader(28, 'Recept ophalen…'); try {
     const f = $('#img').files[0], shot = f ? await shrink(f) : undefined;
     const d = await api('/recipes/import', { method: 'POST', body: { url: $('#url').value || undefined, text: $('#cap').value || undefined, image: shot } });
     if (!image) image = d.image || (f ? await shrink(f, 600, 0.8) : null);
@@ -357,7 +360,7 @@ function renderShop() {
   <div class="seg"><button data-s="colruyt" class="${S.store === 'colruyt' ? 'on' : ''}">Colruyt</button><button data-s="delhaize" class="${S.store === 'delhaize' ? 'on' : ''}">Delhaize / AH</button></div>
   <div class="bar"><i style="width:${all.length ? done / all.length * 100 : 0}%"></i></div>
   ${S.prefs.budget ? `<div class="chips"><span>Budget deze week: € ${S.prefs.budget}</span></div>` : ''}${all.length ? `<button class="sec" id="share" style="width:100%;margin:8px 0">${ic('share')} Lijst delen</button>` : ''}
-  ${groups.length ? groups.map(g => `<div class="dept">${g.dept}</div>${g.items.map(i => `<label class="item ${i.checked ? 'done' : ''}"><input type="checkbox" data-k="${esc(i.key)}" ${i.checked ? 'checked' : ''}><span>${esc([fmtQty(i.qty, i.unit, L.units), i.name].filter(Boolean).join(' '))}</span></label>`).join('')}`).join('') : `<p class="muted">${S.cache[sp] ? 'Plan eerst gerechten, dan verschijnt hier je lijst.' : ''}</p>`}`;
+  ${groups.length ? groups.map(g => `<div class="dept">${g.dept}</div>${g.items.map(i => `<label class="item ${i.checked ? 'done' : ''}"><input type="checkbox" data-k="${esc(i.key)}" ${i.checked ? 'checked' : ''}><span>${esc([fmtQty(i.qty, i.unit, L.units), i.name].filter(Boolean).join(' '))}</span></label>`).join('')}`).join('') : `${S.cache[sp] ? '<p class="muted">Plan eerst gerechten, dan verschijnt hier je lijst.</p>' : `<div class="spin">${loader(36, 'Lijst laden…')}</div>`}`}`;
     bindTop();
     $('#pw').onclick = () => { S.shopStart = addDays(from, -7); renderShop(); }; $('#nw').onclick = () => { S.shopStart = addDays(from, 7); renderShop(); };
     if ($('#share')) $('#share').onclick = async () => {
@@ -416,7 +419,7 @@ function renderSettings(section) {
       <div class="card"><b>Eenheden</b>${seg('un', [['auto', 'Kg en liter'], ['basic', 'Altijd g en ml']], L.units)}</div>
       <div class="card"><b>Budget per week</b><p class="muted">Wordt getoond op je lijst. Prijzen van de winkels zijn nog niet gekoppeld.</p><div class="row"><input id="bd" type="number" min="0" placeholder="€" value="${P.budget ?? ''}"><button class="pri" id="sbd" style="flex:0;white-space:nowrap">Opslaan</button></div></div>`,
     gebruik: `<div class="card">${sw('aw', L.awake, 'Scherm aan tijdens het koken', 'Niet op slot in de kookmodus')}${sw('sc', L.scale, 'Hoeveelheden per persoon schalen', 'Recepten rekenen naar je aantal personen')}${sw('mt', L.meta, 'Kooktijd en moeilijkheid tonen')}${sw('sd', L.sound, 'Geluidjes bij acties', 'Trillen kan op iPhone niet vanuit een webapp')}</div>`,
-    toestellen: `<div class="card" id="devs"><p class="muted">Laden…</p></div><p class="muted">Een toestel dat je verwijdert krijgt geen toegang meer. Wil je zeker zijn, wijzig dan ook de code.</p>`,
+    toestellen: `<div class="card" id="devs"><div class="spin">${loader(32)}</div></div><p class="muted">Een toestel dat je verwijdert krijgt geen toegang meer. Wil je zeker zijn, wijzig dan ook de code.</p>`,
     beheer: `<div class="card"><b>Huishouden verlaten</b><p class="muted">Alleen dit toestel verlaat het huishouden. De recepten en de planning blijven bestaan voor de anderen. Je kan opnieuw deelnemen met de code.</p><button class="pri" id="leave" style="width:100%">Verlaten</button></div>
       <div class="card"><b style="color:var(--danger)">Huishouden verwijderen</b><p class="muted">Dit wist het huishouden en alle recepten, planning en beoordelingen, ook voor je vriendin. Dit kan niet ongedaan worden gemaakt.</p>
       <input id="conf" placeholder="Typ VERWIJDER om te bevestigen" autocomplete="off"><button class="pri danger-fill" id="wipe" style="width:100%" disabled>Definitief verwijderen</button></div>`,
