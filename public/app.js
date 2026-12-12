@@ -16,6 +16,8 @@ const IC = {
   db: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   play: '<path d="M8 5l11 7-11 7z"/>', spark: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>', fork: '<path d="M7 3v8M4 3v5a3 3 0 006 0V3M7 11v10M17 3c-3 2-3 8 0 10v8"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  out: '<path d="M9 4H6a2 2 0 00-2 2v12a2 2 0 002 2h3M15 8l4 4-4 4M19 12H9"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24">${IC[n]}</svg>`;
 const bg = (img, shade = '') => `background-image:${shade}url('${esc(img || '')}')`;
@@ -100,7 +102,7 @@ function render() {
 }
 const greet = () => { const h = new Date().getHours(); return h < 6 ? 'Goeienacht' : h < 12 ? 'Goeiemorgen' : h < 18 ? 'Goeiemiddag' : 'Goeieavond'; };
 const topbar = (title, sub) => `<div class="top"><div><h1>${title}</h1><small>${sub}</small></div><button class="avatar" id="me">${esc(S.person[0] || '?').toUpperCase()}</button></div>`;
-const bindTop = () => { const m = $('#me'); if (m) m.onclick = renderSettings; };
+const bindTop = () => { const m = $('#me'); if (m) m.onclick = () => renderSettings(); };
 
 /* ---------- dag + maaltijden ---------- */
 function dayMeals(d) {
@@ -297,30 +299,44 @@ function renderShop() {
 }
 
 /* ---------- Instellingen ---------- */
-function renderSettings() {
+const TILES = [['code', 'key', 'Huishoudcode', 'Code en delen'], ['naam', 'user', 'Jouw naam', 'Naam wijzigen'], ['loskoppelen', 'out', 'Loskoppelen', 'Dit toestel'], ['verwijderen', 'trash', 'Verwijderen', 'Huishouden wissen']];
+const settingsHead = (title, back) => `<div class="top"><h1>${title}</h1><button class="avatar" id="back" style="background:var(--card2);color:var(--tx)">${ic('back')}</button></div>`;
+function renderSettings(section) {
   S.sub = true; nav.hidden = true; scrollTo(0, 0);
-  app.innerHTML = `<div class="top"><h1>Instellingen</h1><button class="avatar" id="back" style="background:var(--card2);color:var(--tx)">${ic('back')}</button></div>
-  <div class="card"><b>Code van jullie huishouden</b><div style="font-size:2rem;font-weight:700;letter-spacing:.12em;margin:6px 0">${esc(S.code)}</div>
-  <p class="muted">Wie deze code intikt of de link opent, komt in jullie huishouden. Deel hem alleen met mensen die je vertrouwt.</p><input readonly value="${location.origin}/?code=${S.code}" onclick="this.select()"></div>
-  <div class="card"><b>Code wijzigen</b><p class="muted">Kies een nieuwe code van 6 tot 12 cijfers. Andere toestellen moeten daarna de nieuwe code invoeren.</p>
-  <input id="newcode" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="Nieuwe code"><p class="warn" id="ce"></p><button class="sec" id="chg" style="width:100%">Code wijzigen</button></div>
-  <div class="card"><b>Jouw naam</b><input id="nm" value="${esc(S.person)}"><button class="sec" id="svn" style="width:100%">Naam opslaan</button></div>
-  <div class="card"><button class="sec" id="leave" style="width:100%">Dit toestel loskoppelen</button><p class="muted">Je gegevens blijven bestaan; je kan opnieuw deelnemen met de link.</p>
-  <button class="sec danger" id="wipe" style="width:100%">Huishouden verwijderen</button></div>`;
-  $('#back').onclick = () => render();
-  $('#newcode').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); };
-  $('#chg').onclick = async () => {
-    const code = $('#newcode').value;
-    if (!/^\d{6,12}$/.test(code)) { $('#ce').textContent = 'Kies een code van 6 tot 12 cijfers.'; return; }
-    try { await api('/household/code', { method: 'PUT', body: { code } }); localStorage.code = S.code = code; S.cache = {}; renderSettings(); } catch (e) { $('#ce').textContent = e.message; }
-  };
-  $('#svn').onclick = () => { if ($('#nm').value.trim()) { localStorage.person = S.person = $('#nm').value.trim(); render(); } };
-  $('#leave').onclick = () => { if (confirm('Dit toestel loskoppelen?')) { localStorage.clear(); location.href = '/'; } };
-  $('#wipe').onclick = async () => {
-    const t = prompt('Hiermee verwijder je het huishouden en ALLE recepten, planning en beoordelingen, ook voor je vriendin. Dit kan niet ongedaan worden gemaakt.\n\nTyp VERWIJDER om te bevestigen:');
-    if (t?.trim().toUpperCase() !== 'VERWIJDER') return;
-    await api('/household', { method: 'DELETE' }); localStorage.clear(); location.href = '/';
-  };
+  if (!section) {
+    app.innerHTML = `${settingsHead('Instellingen')}<div class="tiles">${TILES.map(([k, i, t, d]) => `<button class="tile ${k === 'verwijderen' ? 'danger' : ''}" data-k="${k}"><div class="ic">${ic(i)}</div><div><b>${t}</b><span>${d}</span></div></button>`).join('')}</div>`;
+    $('#back').onclick = () => render();
+    app.querySelectorAll('.tile').forEach(b => b.onclick = () => renderSettings(b.dataset.k));
+    return;
+  }
+  const digits = e => { e.target.value = e.target.value.replace(/\D/g, ''); };
+  const [, , title] = TILES.find(t => t[0] === section);
+  const body = {
+    code: `<div class="card"><b>Code van jullie huishouden</b><div style="font-size:2rem;font-weight:700;letter-spacing:.12em;margin:6px 0">${esc(S.code)}</div>
+      <p class="muted">Wie deze code intikt of de link opent, komt in jullie huishouden. Deel hem alleen met mensen die je vertrouwt.</p><input readonly value="${location.origin}/?code=${S.code}" onclick="this.select()"></div>
+      <div class="card"><b>Code wijzigen</b><p class="muted">Kies een nieuwe code van 6 tot 12 cijfers. Andere toestellen moeten daarna de nieuwe code invoeren.</p>
+      <input id="newcode" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="Nieuwe code"><p class="warn" id="ce"></p><button class="pri" id="chg" style="width:100%">Code wijzigen</button></div>`,
+    naam: `<div class="card"><b>Jouw naam</b><p class="muted">Zo zie je jezelf in de app en bij beoordelingen.</p><input id="nm" value="${esc(S.person)}"><button class="pri" id="svn" style="width:100%">Naam opslaan</button></div>`,
+    loskoppelen: `<div class="card"><b>Dit toestel loskoppelen</b><p class="muted">Dit toestel vergeet het huishouden. Je recepten en planning blijven bewaard en je kan opnieuw deelnemen met de code.</p><button class="pri" id="leave" style="width:100%">Loskoppelen</button></div>`,
+    verwijderen: `<div class="card"><b>Huishouden verwijderen</b><p class="muted">Dit wist het huishouden en alle recepten, planning en beoordelingen, ook voor je vriendin. Dit kan niet ongedaan worden gemaakt.</p>
+      <input id="conf" placeholder="Typ VERWIJDER om te bevestigen" autocomplete="off"><button class="pri danger-fill" id="wipe" style="width:100%" disabled>Definitief verwijderen</button></div>`,
+  }[section];
+  app.innerHTML = settingsHead(title) + body;
+  $('#back').onclick = () => renderSettings();
+  if (section === 'code') {
+    $('#newcode').oninput = digits;
+    $('#chg').onclick = async () => {
+      const code = $('#newcode').value;
+      if (!/^\d{6,12}$/.test(code)) { $('#ce').textContent = 'Kies een code van 6 tot 12 cijfers.'; return; }
+      try { await api('/household/code', { method: 'PUT', body: { code } }); localStorage.code = S.code = code; S.cache = {}; renderSettings('code'); } catch (e) { $('#ce').textContent = e.message; }
+    };
+  }
+  if (section === 'naam') $('#svn').onclick = () => { if ($('#nm').value.trim()) { localStorage.person = S.person = $('#nm').value.trim(); renderSettings(); } };
+  if (section === 'loskoppelen') $('#leave').onclick = () => { localStorage.clear(); location.href = '/'; };
+  if (section === 'verwijderen') {
+    $('#conf').oninput = e => { $('#wipe').disabled = e.target.value.trim().toUpperCase() !== 'VERWIJDER'; };
+    $('#wipe').onclick = async () => { await api('/household', { method: 'DELETE' }); localStorage.clear(); location.href = '/'; };
+  }
 }
 
 // Live-sync: ververs elke 10s op Start, Kalender en Lijst, tenzij je iets aan het invullen bent
