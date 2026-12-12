@@ -2,7 +2,7 @@ import { type Ingredient, guessDept } from './shopping.ts';
 
 const PROMPT = `Je haalt een recept uit de aangeleverde tekst of afbeelding (bv. een Instagram-onderschrift of screenshot, vaak in het Nederlands of Engels).
 Antwoord ENKEL met JSON in dit formaat, in het Nederlands:
-{"title": string, "servings": number, "main_ingredient": string, "ingredients": [{"name": string, "qty": number|null, "unit": string|null}], "steps": string}
+{"title": string, "servings": number, "minutes": number|null, "difficulty": "makkelijk"|"gemiddeld"|"moeilijk"|null, "main_ingredient": string, "ingredients": [{"name": string, "qty": number|null, "unit": string|null}], "steps": string}
 - units: g, kg, ml, l, el, tl, stuk, blik, teentje, ... (metrisch)
 - steps: genummerde stappen gescheiden door nieuwe regels
 - Staat er geen recept in, antwoord {"error": "geen recept gevonden"}.`;
@@ -18,11 +18,11 @@ export async function extractRecipe(env: AiEnv, input: { text?: string; image?: 
 
 const GEN_PROMPT = `Schrijf een volledig, realistisch recept voor 2 personen in het Nederlands (Belgische context, metrische eenheden, ingrediënten die je bij Colruyt of Delhaize vindt).
 Antwoord ENKEL met JSON in dit formaat:
-{"title": string, "servings": 2, "main_ingredient": string, "ingredients": [{"name": string, "qty": number|null, "unit": string|null}], "steps": string}
+{"title": string, "servings": 2, "minutes": number, "difficulty": "makkelijk"|"gemiddeld"|"moeilijk", "main_ingredient": string, "ingredients": [{"name": string, "qty": number|null, "unit": string|null}], "steps": string}
 - steps: genummerde stappen gescheiden door nieuwe regels`;
 
-export async function generateRecipe(env: AiEnv, query: string) {
-  return parse(await ask(env, `${GEN_PROMPT}\n\nGerecht: ${query.slice(0, 200)}`));
+export async function generateRecipe(env: AiEnv, query: string, constraints = '') {
+  return parse(await ask(env, `${GEN_PROMPT}\n${constraints}\n\nGerecht: ${query.slice(0, 200)}`));
 }
 
 async function ask(env: AiEnv, prompt: string, image?: string): Promise<string> {
@@ -61,5 +61,6 @@ function parse(txt: string) {
   try { j = JSON.parse(txt.slice(a, b + 1)); } catch { throw new Error('De AI gaf geen bruikbaar antwoord. Probeer opnieuw of tik het recept in.'); }
   if (j.error) throw new Error('Geen recept gevonden in deze tekst/afbeelding.');
   const ingredients: Ingredient[] = (j.ingredients ?? []).map((i: any) => ({ name: String(i.name), qty: i.qty ?? undefined, unit: i.unit ?? undefined, dept: guessDept(String(i.name)) }));
-  return { title: String(j.title || 'Recept'), servings: Number(j.servings) || 2, main_ingredient: String(j.main_ingredient || ''), ingredients, steps: String(j.steps || '') };
+  const minutes = Number(j.minutes) > 0 ? Math.round(Number(j.minutes)) : null, difficulty = ['makkelijk', 'gemiddeld', 'moeilijk'].includes(j.difficulty) ? String(j.difficulty) : null;
+  return { title: String(j.title || 'Recept'), servings: Number(j.servings) || 2, minutes, difficulty, main_ingredient: String(j.main_ingredient || ''), ingredients, steps: String(j.steps || '') };
 }
