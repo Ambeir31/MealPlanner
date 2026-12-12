@@ -68,7 +68,7 @@ function pickPerson() {
   $('#ok').onclick = () => { if ($('#n').value.trim()) { localStorage.person = S.person = $('#n').value.trim(); start(); } };
 }
 function render() {
-  S.sub = false;
+  S.sub = false; nav.hidden = false;
   nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
   ({ home: renderHome, cal: renderCal, search: renderSearch, db: renderDb, shop: renderShop })[S.tab]();
 }
@@ -264,7 +264,7 @@ async function renderShop() {
 
 /* ---------- Instellingen ---------- */
 function renderSettings() {
-  S.sub = true;
+  S.sub = true; nav.hidden = true; scrollTo(0, 0);
   app.innerHTML = `<div class="top"><h1>Instellingen</h1><button class="avatar" id="back" style="background:var(--card2);color:var(--tx)">${ic('back')}</button></div>
   <div class="card"><b>Deel dit huishouden</b><p class="muted">Wie deze link opent, komt in jullie huishouden.</p><input readonly value="${location.origin}/?code=${S.code}" onclick="this.select()"></div>
   <div class="card"><b>Jouw naam</b><input id="nm" value="${esc(S.person)}"><button class="sec" id="svn" style="width:100%">Naam opslaan</button></div>

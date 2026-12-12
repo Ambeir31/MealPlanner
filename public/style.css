@@ -1,8 +1,9 @@
 :root{--bg:#f3f5f4;--card:#fff;--card2:#eef1ef;--line:#e3e8e5;--tx:#14201b;--mut:#7a8680;--ac:#2f8f6b;--acsoft:#dff1e9;--acon:#fff;--glass:rgba(255,255,255,.72);--sh:0 8px 28px rgba(20,40,30,.10);--danger:#c0392b}
 @media(prefers-color-scheme:dark){:root{--bg:#0d1210;--card:rgba(255,255,255,.06);--card2:rgba(255,255,255,.09);--line:rgba(255,255,255,.09);--tx:#eef3f0;--mut:#8fa097;--ac:#5fd0a4;--acsoft:rgba(95,208,164,.16);--acon:#06241a;--glass:rgba(22,30,27,.66);--sh:0 8px 30px rgba(0,0,0,.45);--danger:#ff8a80}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font:16px/1.35 -apple-system,system-ui,'Segoe UI',sans-serif;background:var(--bg);color:var(--tx);padding-bottom:130px}
-@media(prefers-color-scheme:dark){body{background:radial-gradient(120% 60% at 80% -10%,#16352a 0,#0d1210 60%) fixed}}
+html{background:var(--bg);min-height:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;font:16px/1.35 -apple-system,system-ui,'Segoe UI',sans-serif;background:transparent;color:var(--tx);padding-bottom:130px}
+@media(prefers-color-scheme:dark){html{background:radial-gradient(120% 60% at 80% -10%,#16352a 0,#0d1210 60%),#0d1210}}
 main{padding:calc(14px + env(safe-area-inset-top)) 16px 0;max-width:640px;margin:auto}
 h1{font-size:1.7rem;margin:0;letter-spacing:-.02em}h2{font-size:1.25rem;margin:22px 0 10px;letter-spacing:-.01em}h3{margin:18px 0 8px}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.top small{color:var(--mut);display:block}
@@ -10,6 +11,7 @@ h1{font-size:1.7rem;margin:0;letter-spacing:-.02em}h2{font-size:1.25rem;margin:2
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* zwevende menubalk */
 nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:612px;margin:auto;display:flex;padding:7px;border-radius:32px;background:var(--glass);backdrop-filter:blur(24px) saturate(1.7);-webkit-backdrop-filter:blur(24px) saturate(1.7);border:1px solid var(--line);box-shadow:var(--sh);z-index:10}
+nav[hidden]{display:none}
 nav button{flex:1;border:0;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-radius:24px;font-size:.68rem}
 nav button.on{background:var(--acsoft);color:var(--ac);font-weight:600}
 /* kaarten */
