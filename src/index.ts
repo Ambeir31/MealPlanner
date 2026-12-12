@@ -1,6 +1,7 @@
 import { aggregate, groupByDept, type Ingredient } from './shopping.ts';
 import { importFromUrl, pageText } from './importer.ts';
-import { extractRecipe, generateRecipe, aiAvailable, type AiEnv } from './ai.ts';
+import { extractRecipe, generateRecipe, aiAvailable, estimatePrices, type AiEnv } from './ai.ts';
+import { lookup, STORES } from './prices.ts';
 import { validCode, randomCode, MAX_FAILS, BUCKET_MS } from './code.ts';
 import { sanitizePrefs, parsePrefs, constraintText } from './prefs.ts';
 import { searchOnline, fetchMeal, mealToText, mealToRecipe } from './discover.ts';
@@ -182,13 +183,37 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
   }
 
   if (path === '/shopping' && m === 'GET') {
-    const from = url.searchParams.get('from')!, to = url.searchParams.get('to')!, store = url.searchParams.get('store') || 'colruyt';
+    const from = url.searchParams.get('from')!, to = url.searchParams.get('to')!;
+    const prefs = parsePrefs(((await db.prepare('SELECT prefs FROM households WHERE code=?').bind(hh).first()) as any)?.prefs), store = prefs.store;
     const { results } = await db.prepare('SELECT r.ingredients, r.servings FROM plan p JOIN recipes r ON r.id=p.recipe_id WHERE p.household=? AND p.date BETWEEN ? AND ? AND p.slot != \'lunch_leftover\'').bind(hh, from, to).all();
-    const people = parsePrefs(((await db.prepare('SELECT prefs FROM households WHERE code=?').bind(hh).first()) as any)?.prefs).people;
+    const people = prefs.people;
     const list = aggregate(results.map((r: any) => ({ ingredients: JSON.parse(r.ingredients) as Ingredient[], scale: people / (r.servings || 2) })));
     const checks = (await db.prepare('SELECT key,checked FROM checks WHERE household=? AND week=?').bind(hh, from).all()).results as any[];
     const done = new Set(checks.filter(c => c.checked).map(c => c.key));
-    return json(groupByDept(list, store).map(g => ({ ...g, items: g.items.map(i => ({ ...i, checked: done.has(i.key) })) })));
+    const pr = new Map(((await db.prepare('SELECT key,price,source FROM prices WHERE household=? AND store=?').bind(hh, store).all()).results as any[]).map(x => [x.key, x]));
+    return json({ store, groups: groupByDept(list, store).map(g => ({ ...g, items: g.items.map(i => ({ ...i, checked: done.has(i.key), price: pr.get(i.key)?.price ?? null, source: pr.get(i.key)?.source ?? null })) })) });
+  }
+  // Prijzen: zoek op de website van de winkel, anders een schatting door AI; handmatig aanpassen blijft altijd bewaard
+  if (path === '/prices/refresh' && m === 'POST') {
+    const { items } = (await req.json()) as any, store = parsePrefs(((await db.prepare('SELECT prefs FROM households WHERE code=?').bind(hh).first()) as any)?.prefs).store;
+    const list: { key: string; name: string }[] = (Array.isArray(items) ? items : []).slice(0, 8).map((i: any) => ({ key: String(i.key).slice(0, 120), name: String(i.name).slice(0, 80) }));
+    const have = new Map(((await db.prepare('SELECT key,source,ts FROM prices WHERE household=? AND store=?').bind(hh, store).all()).results as any[]).map(x => [x.key, x]));
+    const todo = list.filter(i => { const h: any = have.get(i.key); return !h || (h.source !== 'manueel' && Date.now() - h.ts > 7 * 864e5); });
+    const found = await Promise.all(todo.map(i => lookup(store, i.name)));
+    const miss = todo.filter((_, n) => !found[n]);
+    let est: Record<string, number> = {};
+    if (miss.length && aiAvailable(env)) try { est = await estimatePrices(env, miss.map(i => i.name), STORES[store].name); } catch {}
+    const put = db.prepare('INSERT INTO prices (household,store,key,name,price,source,url,ts) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(household,store,key) DO UPDATE SET name=excluded.name,price=excluded.price,source=excluded.source,url=excluded.url,ts=excluded.ts');
+    const rows = todo.map((i, n) => found[n] ? put.bind(hh, store, i.key, found[n]!.name, found[n]!.price, 'winkel', found[n]!.url ?? null, Date.now()) : est[i.name.toLowerCase()] ? put.bind(hh, store, i.key, i.name, est[i.name.toLowerCase()], 'schatting', null, Date.now()) : null).filter(Boolean) as any[];
+    if (rows.length) await db.batch(rows);
+    return json({ looked: todo.length, saved: rows.length });
+  }
+  if (path === '/prices' && m === 'PUT') {
+    const { key, price } = (await req.json()) as any, store = parsePrefs(((await db.prepare('SELECT prefs FROM households WHERE code=?').bind(hh).first()) as any)?.prefs).store, p = Number(price);
+    if (price === null || price === '') await db.prepare('DELETE FROM prices WHERE household=? AND store=? AND key=?').bind(hh, store, String(key)).run();
+    else if (p >= 0 && p < 1000) await db.prepare('INSERT INTO prices (household,store,key,name,price,source,ts) VALUES (?,?,?,?,?,?,?) ON CONFLICT(household,store,key) DO UPDATE SET price=excluded.price,source=\'manueel\',ts=excluded.ts').bind(hh, store, String(key), String(key).split('|')[0], Math.round(p * 100) / 100, 'manueel', Date.now()).run();
+    else return json({ error: 'Ongeldige prijs' }, 400);
+    return json({ ok: true });
   }
   if (path === '/shopping/check' && m === 'POST') {
     const { week, key, checked } = (await req.json()) as any;

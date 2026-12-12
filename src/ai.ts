@@ -25,6 +25,17 @@ export async function generateRecipe(env: AiEnv, query: string, constraints = ''
   return parse(await ask(env, `${GEN_PROMPT}\n${constraints}\n\nGerecht: ${query.slice(0, 200)}`));
 }
 
+/** Schat per product de prijs (euro, goedkoopste gangbare verpakking) in een Belgische supermarkt. */
+export async function estimatePrices(env: AiEnv, names: string[], store: string): Promise<Record<string, number>> {
+  const out = await ask(env, `Schat voor elk product de prijs in euro van de goedkoopste gangbare verpakking bij ${store} in België (2025). Antwoord ENKEL met JSON: {"prijzen":[{"naam":string,"prijs":number}]}\nProducten:\n${names.map(n => '- ' + n.slice(0, 60)).join('\n')}`);
+  return parseEstimates(out);
+}
+export function parseEstimates(txt: string): Record<string, number> {
+  const a = txt.indexOf('{'), b = txt.lastIndexOf('}'); if (a < 0 || b < a) return {};
+  try { const j = JSON.parse(txt.slice(a, b + 1)); const r: Record<string, number> = {};
+    for (const x of j.prijzen ?? []) { const p = Number(x.prijs); if (x.naam && p > 0 && p < 200) r[String(x.naam).toLowerCase().trim()] = Math.round(p * 100) / 100; } return r; } catch { return {}; }
+}
+
 async function ask(env: AiEnv, prompt: string, image?: string): Promise<string> {
   if (!aiAvailable(env)) throw new Error('AI is nog niet ingesteld.');
   if (image && !/^data:image\/[\w+.-]+;base64,.+$/.test(image)) throw new Error('Ongeldige afbeelding');

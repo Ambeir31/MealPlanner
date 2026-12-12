@@ -13,3 +13,4 @@ CREATE TABLE IF NOT EXISTS plan (
 CREATE TABLE IF NOT EXISTS checks (household TEXT, week TEXT, key TEXT, checked INTEGER, PRIMARY KEY(household, week, key));
 CREATE TABLE IF NOT EXISTS attempts (ip TEXT, bucket INTEGER, n INTEGER, PRIMARY KEY(ip, bucket));
 CREATE TABLE IF NOT EXISTS members (household TEXT, device TEXT, name TEXT, last_seen INTEGER, revoked INTEGER DEFAULT 0, PRIMARY KEY(household, device));
+CREATE TABLE IF NOT EXISTS prices (household TEXT, store TEXT, key TEXT, name TEXT, price REAL, source TEXT, url TEXT, ts INTEGER, PRIMARY KEY(household, store, key));

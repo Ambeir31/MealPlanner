@@ -14,9 +14,10 @@ function applyLook() {
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => L.theme === 'auto' && applyLook());
 const device = localStorage.device || (localStorage.device = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)));
-const DEF_PREFS = { people: 2, meals: { breakfast: false, lunch: true, dinner: true, snack: false }, diet: [], allergies: '', never: [], budget: null, fishDay: null };
+const STORES = { colruyt: ['Colruyt', 'https://www.colruyt.be/nl'], delhaize: ['Delhaize', 'https://www.delhaize.be'], aldi: ['Aldi', 'https://www.aldi.be'], ah: ['Albert Heijn', 'https://www.ah.be'] };
+const DEF_PREFS = { store: 'colruyt', people: 2, meals: { breakfast: false, lunch: true, dinner: true, snack: false }, diet: [], allergies: '', never: [], budget: null, fishDay: null };
 const S = { code: localStorage.code, person: localStorage.person || '', tab: 'home', day: iso(new Date()), month: iso(new Date()).slice(0, 8) + '01', shopStart: monday(new Date()),
-  store: L.store, prefs: DEF_PREFS, label: '', recipes: [], plan: [], filter: 'all', pending: null, sub: false };
+  store: 'colruyt', prefs: DEF_PREFS, label: '', recipes: [], plan: [], filter: 'all', pending: null, sub: false };
 const ALL = { breakfast: 'Ontbijt', lunch: 'Lunch', dinner: 'Avondeten', snack: 'Snack' };
 // Actieve maaltijden; de grote kaart is het avondeten (of de eerste die aan staat)
 const slotList = () => { const on = ['dinner', 'breakfast', 'lunch', 'snack'].filter(k => S.prefs.meals[k]); const big = on[0]; return [big, ...['breakfast', 'lunch', 'dinner', 'snack'].filter(k => k !== big && S.prefs.meals[k])].map(k => [k, ALL[k]]); };
@@ -102,7 +103,7 @@ async function start() {
   if (!S.code) return welcome();
   if (!S.person) return pickPerson();
   try { await loadRecipes(); } catch { delete localStorage.code; S.code = ''; return welcome(); }
-  try { S.prefs = { ...DEF_PREFS, ...(await api('/prefs')) }; } catch {}
+  try { S.prefs = { ...DEF_PREFS, ...(await api('/prefs')) }; S.store = S.prefs.store; } catch {}
   rawApi('/members', { method: 'POST', body: { name: S.person } }).catch(() => {});
   delete sessionStorage.msg; nav.hidden = false;
   nav.innerHTML = [['home', 'home', 'Home'], ['cal', 'cal', 'Kalender'], ['search', 'search', 'Zoeken'], ['db', 'db', 'Database'], ['shop', 'cart', 'Lijst']]
@@ -169,7 +170,7 @@ function renderHome() {
   const from = monday(S.day), to = addDays(from, 6), pp = `/plan?from=${from}&to=${to}`, sp = `/shopping?from=${from}&to=${to}&store=${S.store}`;
   swr([pp, sp], () => {
     S.plan = S.cache[pp] || [];
-    const t = iso(new Date()), shop = S.cache[sp], unchecked = shop ? shop.flatMap(x => x.items).filter(i => !i.checked).length + ' nog te kopen' : 'Bekijk je lijst';
+    const t = iso(new Date()), shop = S.cache[sp]?.groups, unchecked = shop ? shop.flatMap(x => x.items).filter(i => !i.checked).length + ' nog te kopen' : 'Bekijk je lijst';
     app.innerHTML = `${topbar(`${greet()}, ${esc(S.person)}`, fmt(t, { weekday: 'long', day: 'numeric', month: 'long' }))}
   <div class="strip">${Array.from({ length: 7 }, (_, i) => { const d = addDays(from, i), has = S.plan.some(p => p.date === d);
     return `<button data-d="${d}" class="${d === S.day ? 'on' : ''}"><small>${WD[i]}</small><b>${+d.slice(8)}</b>${has ? '<i class="dot"></i>' : '<i class="dot" style="opacity:0"></i>'}</button>`; }).join('')}</div>
@@ -351,27 +352,40 @@ function editRecipe(r = { title: '', servings: S.prefs.people, ingredients: [], 
 }
 
 /* ---------- Boodschappen ---------- */
+const euro = n => '€ ' + n.toFixed(2).replace('.', ',');
+const tried = new Set();
 function renderShop() {
-  const from = S.shopStart, to = addDays(from, 6), sp = `/shopping?from=${from}&to=${to}&store=${S.store}`;
+  const from = S.shopStart, to = addDays(from, 6), sp = `/shopping?from=${from}&to=${to}`, st = STORES[S.store] || STORES.colruyt;
   swr([sp], () => {
-    const groups = S.cache[sp] || [], all = groups.flatMap(g => g.items), done = all.filter(i => i.checked).length;
-    app.innerHTML = `${topbar('Boodschappen', S.cache[sp] ? `${all.length - done} nog te kopen` : 'Laden…')}
+    const d = S.cache[sp], groups = d?.groups || [], all = groups.flatMap(g => g.items), done = all.filter(i => i.checked).length;
+    const priced = all.filter(i => i.price != null), total = priced.reduce((a, i) => a + i.price, 0), est = priced.some(i => i.source === 'schatting');
+    const todo = all.filter(i => i.price == null && !tried.has(S.store + i.key));
+    app.innerHTML = `${topbar('Boodschappen', d ? `${all.length - done} nog te kopen` : 'Laden…')}
   <div class="mhead"><button id="pw">${ic('back')}</button><b>${fmt(from, { day: 'numeric', month: 'short' })} – ${fmt(to, { day: 'numeric', month: 'short' })}</b><button id="nw">${ic('next')}</button></div>
-  <div class="seg"><button data-s="colruyt" class="${S.store === 'colruyt' ? 'on' : ''}">Colruyt</button><button data-s="delhaize" class="${S.store === 'delhaize' ? 'on' : ''}">Delhaize / AH</button></div>
+  <div class="shopbar"><a href="${st[1]}" target="_blank" rel="noopener"><b>${st[0]}</b></a><button id="chst" class="sec">Andere winkel</button></div>
   <div class="bar"><i style="width:${all.length ? done / all.length * 100 : 0}%"></i></div>
-  ${S.prefs.budget ? `<div class="chips"><span>Budget deze week: € ${S.prefs.budget}</span></div>` : ''}${all.length ? `<button class="sec" id="share" style="width:100%;margin:8px 0">${ic('share')} Lijst delen</button>` : ''}
-  ${groups.length ? groups.map(g => `<div class="dept">${g.dept}</div>${g.items.map(i => `<label class="item ${i.checked ? 'done' : ''}"><input type="checkbox" data-k="${esc(i.key)}" ${i.checked ? 'checked' : ''}><span>${esc([fmtQty(i.qty, i.unit, L.units), i.name].filter(Boolean).join(' '))}</span></label>`).join('')}`).join('') : `${S.cache[sp] ? '<p class="muted">Plan eerst gerechten, dan verschijnt hier je lijst.</p>' : `<div class="spin">${loader(36, 'Lijst laden…')}</div>`}`}`;
+  ${all.length ? `<div class="card total"><span>Totaal${est || priced.length < all.length ? ' (geschat)' : ''}</span><b>${euro(total)}</b>${S.prefs.budget ? `<small class="${total > S.prefs.budget ? 'warn' : 'muted'}">Budget € ${S.prefs.budget}</small>` : ''}</div>
+  ${todo.length ? `<div class="spin">${loader(26, 'Prijzen opzoeken…')}</div>` : ''}<button class="sec" id="share" style="width:100%;margin:8px 0">${ic('share')} Lijst delen</button>` : ''}
+  ${groups.length ? groups.map(g => `<div class="dept">${g.dept}</div>${g.items.map(i => `<div class="item ${i.checked ? 'done' : ''}"><label><input type="checkbox" data-k="${esc(i.key)}" ${i.checked ? 'checked' : ''}><span>${esc([fmtQty(i.qty, i.unit, L.units), i.name].filter(Boolean).join(' '))}</span></label><button class="price ${i.source === 'schatting' ? 'est' : ''}" data-p="${esc(i.key)}">${i.price != null ? (i.source === 'schatting' ? '~' : '') + euro(i.price) : '€ –'}</button></div>`).join('')}`).join('') : (d ? '<p class="muted">Plan eerst gerechten, dan verschijnt hier je lijst.</p>' : `<div class="spin">${loader(36, 'Lijst laden…')}</div>`)}
+  ${priced.length ? '<p class="muted" style="font-size:.8rem">Prijs per verpakking, één per product. ~ is een schatting. Tik op een prijs om hem zelf in te vullen.</p>' : ''}`;
     bindTop();
     $('#pw').onclick = () => { S.shopStart = addDays(from, -7); renderShop(); }; $('#nw').onclick = () => { S.shopStart = addDays(from, 7); renderShop(); };
+    $('#chst').onclick = () => renderSettings('shop');
     if ($('#share')) $('#share').onclick = async () => {
       const text = shareText(groups, L.units, `Boodschappen ${fmt(from, { day: 'numeric', month: 'short' })} – ${fmt(to, { day: 'numeric', month: 'short' })}`);
       try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); $('#share').textContent = 'Gekopieerd naar je klembord'; } } catch {}
     };
-    app.querySelectorAll('.seg button').forEach(b => b.onclick = () => { L.store = S.store = b.dataset.s; saveL(); renderShop(); });
     app.querySelectorAll('input[type=checkbox]').forEach(c => c.onchange = async () => {
-      tick(); c.closest('label').classList.toggle('done', c.checked);
-      const it = groups.flatMap(g => g.items).find(i => i.key === c.dataset.k); if (it) it.checked = c.checked;
+      tick(); c.closest('.item').classList.toggle('done', c.checked);
+      const it = all.find(i => i.key === c.dataset.k); if (it) it.checked = c.checked;
       await api('/shopping/check', { method: 'POST', body: { week: from, key: c.dataset.k, checked: c.checked } }); });
+    app.querySelectorAll('.price').forEach(b => b.onclick = async () => {
+      const it = all.find(i => i.key === b.dataset.p), v = prompt(`Prijs van ${it.name} (€), leeg = automatisch`, it.price ?? ''); if (v === null) return;
+      await api('/prices', { method: 'PUT', body: { key: it.key, price: v.trim() === '' ? null : v.replace(',', '.') } }); if (v.trim() === '') tried.delete(S.store + it.key); await load(sp); renderShop();
+    });
+    // ontbrekende prijzen opzoeken, telkens enkele tegelijk
+    if (todo.length) { const batch = todo.slice(0, 8), tok = S.tok; batch.forEach(i => tried.add(S.store + i.key));
+      rawApi('/prices/refresh', { method: 'POST', body: { items: batch.map(i => ({ key: i.key, name: i.name })) } }).then(() => load(sp)).then(() => { if (tok === S.tok && S.tab === 'shop') renderShop(); }).catch(() => {}); }
   });
 }
 
@@ -383,7 +397,7 @@ const settingsHead = title => `<div class="top"><h1>${title}</h1><button class="
 const sw = (id, on, t, sub = '') => `<label class="opt"><span>${t}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" class="sw" id="${id}" ${on ? 'checked' : ''}></label>`;
 const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([k, l]) => `<button data-v="${k}" class="${String(cur) === String(k) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 const bindSeg = (id, fn) => app.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => { tick(); fn(b.dataset.v); });
-const savePrefs = async patch => { S.prefs = { ...DEF_PREFS, ...(await api('/prefs', { method: 'PUT', body: patch })) }; };
+const savePrefs = async patch => { S.prefs = { ...DEF_PREFS, ...(await api('/prefs', { method: 'PUT', body: patch })) }; S.store = S.prefs.store; };
 const tags = (list, rm = true) => list.map(x => `<span>${esc(x)}${rm ? `<button data-rm="${esc(x)}" style="border:0;background:none;color:inherit;padding:0">${ic('close')}</button>` : ''}</span>`).join('');
 
 function renderSettings(section) {
@@ -415,7 +429,7 @@ function renderSettings(section) {
       <div class="card"><b>Allergieën</b><input id="al" placeholder="Bv. pinda, schaaldieren" value="${esc(P.allergies)}"><button class="sec" id="sal" style="width:100%">Opslaan</button></div>
       <div class="card"><b>Ingrediënten die je nooit wil</b><div class="tags" id="nv">${tags(P.never)}</div><div class="row"><input id="nvi" placeholder="Bv. koriander"><button class="pri" id="nva" style="flex:0">${ic('plus')}</button></div></div>
       <div class="card"><b>Visdag</b><p class="muted">Op deze dag staan visgerechten bovenaan en krijgt de AI de hint om vis te kiezen.</p>${seg('fd', [['', 'Geen'], ...WD.map((w, i) => [i, w])], P.fishDay ?? '')}</div>`,
-    shop: `<div class="card"><b>Standaardwinkel</b>${seg('st', [['colruyt', 'Colruyt'], ['delhaize', 'Delhaize / AH']], L.store)}</div>
+    shop: `<div class="card"><b>Standaardwinkel van jullie huishouden</b><p class="muted">Hier zoekt de app de prijzen op en volgt de lijst de volgorde van de winkel. Geldt voor jullie allebei.</p>${seg('st', Object.entries(STORES).map(([k, v]) => [k, v[0]]), P.store)}<a class="sec" style="display:block;text-align:center;margin-top:10px" target="_blank" rel="noopener" href="${STORES[P.store][1]}">Website van ${STORES[P.store][0]} openen</a></div>
       <div class="card"><b>Eenheden</b>${seg('un', [['auto', 'Kg en liter'], ['basic', 'Altijd g en ml']], L.units)}</div>
       <div class="card"><b>Budget per week</b><p class="muted">Wordt getoond op je lijst. Prijzen van de winkels zijn nog niet gekoppeld.</p><div class="row"><input id="bd" type="number" min="0" placeholder="€" value="${P.budget ?? ''}"><button class="pri" id="sbd" style="flex:0;white-space:nowrap">Opslaan</button></div></div>`,
     gebruik: `<div class="card">${sw('aw', L.awake, 'Scherm aan tijdens het koken', 'Niet op slot in de kookmodus')}${sw('sc', L.scale, 'Hoeveelheden per persoon schalen', 'Recepten rekenen naar je aantal personen')}${sw('mt', L.meta, 'Kooktijd en moeilijkheid tonen')}${sw('sd', L.sound, 'Geluidjes bij acties', 'Trillen kan op iPhone niet vanuit een webapp')}</div>`,
@@ -456,7 +470,7 @@ function renderSettings(section) {
     bindSeg('fd', async v => { await savePrefs({ fishDay: v === '' ? null : +v }); again(); });
   }
   if (section === 'shop') {
-    bindSeg('st', v => { L.store = S.store = v; saveL(); again(); }); bindSeg('un', v => { L.units = v; saveL(); again(); });
+    bindSeg('st', async v => { await savePrefs({ store: v }); S.cache = {}; again(); }); bindSeg('un', v => { L.units = v; saveL(); again(); });
     $('#sbd').onclick = async () => { await savePrefs({ budget: $('#bd').value === '' ? null : +$('#bd').value }); $('#sbd').textContent = 'Opgeslagen'; };
   }
   if (section === 'gebruik') {

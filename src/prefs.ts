@@ -1,9 +1,10 @@
 /** Gedeelde instellingen van een huishouden (opgeslagen als JSON in households.prefs). */
 export type Prefs = {
   people: number; meals: { breakfast: boolean; lunch: boolean; dinner: boolean; snack: boolean };
-  diet: string[]; allergies: string; never: string[]; budget: number | null; fishDay: number | null;
+  diet: string[]; allergies: string; never: string[]; budget: number | null; fishDay: number | null; store: string;
 };
-export const DEFAULT_PREFS: Prefs = { people: 2, meals: { breakfast: false, lunch: true, dinner: true, snack: false }, diet: [], allergies: '', never: [], budget: null, fishDay: null };
+export const DEFAULT_PREFS: Prefs = { people: 2, meals: { breakfast: false, lunch: true, dinner: true, snack: false }, diet: [], allergies: '', never: [], budget: null, fishDay: null, store: 'colruyt' };
+export const STORE_IDS = ['colruyt', 'delhaize', 'aldi', 'ah'];
 export const DIETS = ['vegetarisch', 'veganistisch', 'glutenvrij', 'lactosevrij', 'notenvrij', 'geen varkensvlees'];
 
 const strList = (v: unknown, max: number, len: number) => (Array.isArray(v) ? v : []).map(x => String(x).trim().toLowerCase().slice(0, len)).filter(Boolean).slice(0, max);
@@ -22,6 +23,7 @@ export function sanitizePrefs(raw: any, base: Prefs = DEFAULT_PREFS): Prefs {
     allergies: 'allergies' in r ? String(r.allergies ?? '').slice(0, 300) : base.allergies,
     never: 'never' in r ? strList(r.never, 60, 40) : base.never,
     budget: 'budget' in r ? num(r.budget, 0, 100000, null) : base.budget,
+    store: STORE_IDS.includes(r.store) ? r.store : base.store,
     fishDay: 'fishDay' in r ? (r.fishDay === null || r.fishDay === '' ? null : Math.round(num(r.fishDay, 0, 6, 0)!)) : base.fishDay,
   };
 }

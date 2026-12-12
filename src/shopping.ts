@@ -11,6 +11,8 @@ const DEPTS: Record<string, string[]> = {
 // Volgorde waarin je door de winkel loopt (kan per winkel verschillen)
 export const STORE_ORDER: Record<string, string[]> = {
   colruyt: ['Groenten & fruit', 'Zuivel & eieren', 'Vlees & vis', 'Droge waren', 'Sauzen & kruiden', 'Diepvries', 'Overig'],
+  aldi: ['Groenten & fruit', 'Droge waren', 'Zuivel & eieren', 'Vlees & vis', 'Sauzen & kruiden', 'Diepvries', 'Overig'],
+  ah: ['Groenten & fruit', 'Zuivel & eieren', 'Vlees & vis', 'Droge waren', 'Sauzen & kruiden', 'Diepvries', 'Overig'],
   delhaize: ['Groenten & fruit', 'Droge waren', 'Sauzen & kruiden', 'Vlees & vis', 'Zuivel & eieren', 'Diepvries', 'Overig'],
 };
 
