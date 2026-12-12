@@ -64,7 +64,7 @@ async function start() {
   if (!S.person) return pickPerson();
   try { await loadRecipes(); } catch { delete localStorage.code; S.code = ''; return welcome(); }
   nav.hidden = false;
-  nav.innerHTML = [['home', 'home', 'Start'], ['cal', 'cal', 'Kalender'], ['search', 'search', 'Zoeken'], ['db', 'db', 'Database'], ['shop', 'cart', 'Lijst']]
+  nav.innerHTML = [['home', 'home', 'Home'], ['cal', 'cal', 'Kalender'], ['search', 'search', 'Zoeken'], ['db', 'db', 'Database'], ['shop', 'cart', 'Lijst']]
     .map(([t, i, l]) => `<button data-t="${t}">${ic(i)}${l}</button>`).join('');
   nav.querySelectorAll('button').forEach(b => b.onclick = () => go(b.dataset.t));
   render();
@@ -299,7 +299,7 @@ function renderShop() {
 }
 
 /* ---------- Instellingen ---------- */
-const TILES = [['naam', 'user', 'Jouw naam', 'Naam wijzigen'], ['code', 'key', 'Huishoudcode', 'Code en delen'], ['beheer', 'out', 'Beheer', 'Loskoppelen en verwijderen']];
+const TILES = [['naam', 'user', 'Profiel', 'Naam wijzigen'], ['code', 'key', 'Huishoudcode', 'Code en delen'], ['beheer', 'out', 'Beheer', 'Loskoppelen en verwijderen']];
 const settingsHead = (title, back) => `<div class="top"><h1>${title}</h1><button class="avatar" id="back" style="background:var(--card2);color:var(--tx)">${ic('back')}</button></div>`;
 function renderSettings(section) {
   S.sub = true; nav.hidden = true; scrollTo(0, 0);
