@@ -12,8 +12,7 @@ npm test
 
 ## Online zetten
 ```
-npx wrangler d1 create mealplanner   # zet het database_id in wrangler.toml
-npx wrangler d1 execute mealplanner --remote --file=schema.sql
+# (database "mealplanner" bestaat al en heeft de tabellen; id staat in wrangler.toml)
 npm run deploy
 ```
 
