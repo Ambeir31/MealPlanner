@@ -106,7 +106,7 @@ async function start() {
   rawApi('/members', { method: 'POST', body: { name: S.person } }).catch(() => {});
   delete sessionStorage.msg; nav.hidden = false;
   nav.innerHTML = [['home', 'home', 'Home'], ['cal', 'cal', 'Kalender'], ['search', 'search', 'Zoeken'], ['db', 'db', 'Database'], ['shop', 'cart', 'Lijst']]
-    .map(([t, i, l]) => `<button data-t="${t}">${ic(i)}${l}</button>`).join('');
+    .map(([t, i, l]) => `<button data-t="${t}" aria-label="${l}" title="${l}">${ic(i)}<span>${l}</span></button>`).join('');
   nav.querySelectorAll('button').forEach(b => b.onclick = () => go(b.dataset.t));
   render();
 }

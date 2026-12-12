@@ -81,3 +81,7 @@ input.sw:checked{background:var(--ac);border-color:transparent}input.sw:checked:
 .spin{display:flex;justify-content:center}
 @media(prefers-reduced-motion:reduce){.ld svg{animation:ldp 1.4s ease-in-out infinite}.ld animate{display:none}}
 @keyframes ldp{50%{opacity:.4}}
+nav button{flex:none;width:52px;padding:12px 0;transition:flex .25s,width .25s}
+nav button.on{flex:1;flex-direction:row;justify-content:center;gap:7px;padding:12px 8px;width:auto}
+nav button span{display:none;font-size:.78rem;white-space:nowrap}nav button.on span{display:inline}
+nav{justify-content:space-between}
