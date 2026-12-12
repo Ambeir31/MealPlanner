@@ -1,6 +1,7 @@
 import { aggregate, groupByDept, type Ingredient } from './shopping.ts';
 import { importFromUrl, pageText } from './importer.ts';
-import { extractRecipe, aiAvailable, type AiEnv } from './ai.ts';
+import { extractRecipe, generateRecipe, aiAvailable, type AiEnv } from './ai.ts';
+import { searchOnline, fetchMeal, mealToText, mealToRecipe } from './discover.ts';
 
 interface Env extends AiEnv { DB: D1Database; ASSETS: Fetcher }
 const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json' } });
@@ -66,6 +67,15 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
     if (!aiAvailable(env)) throw new Error('AI is nog niet ingesteld.');
     return json({ ...(await extractRecipe(env, { text, image })), source_url: url ?? null });
   }
+
+  if (path === '/discover' && m === 'GET') return json(await searchOnline(url.searchParams.get('q') || ''));
+  if (path === '/discover/import' && m === 'POST') {
+    const meal = await fetchMeal(String(((await req.json()) as any).id));
+    if (!aiAvailable(env)) return json(mealToRecipe(meal));
+    try { return json({ ...(await extractRecipe(env, { text: mealToText(meal) })), image: meal.image, source_url: meal.source || null }); }
+    catch { return json(mealToRecipe(meal)); }
+  }
+  if (path === '/ai/recipe' && m === 'POST') return json(await generateRecipe(env, String(((await req.json()) as any).query || '')));
 
   let mm = path.match(/^\/recipes\/(\d+)$/);
   if (mm && m === 'PUT') {
