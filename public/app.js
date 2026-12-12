@@ -22,12 +22,25 @@ const bg = (img, shade = '') => `background-image:${shade}url('${esc(img || '')}
 const SHADE = 'linear-gradient(transparent 25%,rgba(0,0,0,.72)),';
 const avg = r => { const v = Object.values(r.ratings || {}); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
 
-async function api(path, opts = {}) {
+S.cache = {}; S.tok = 0;
+async function rawApi(path, opts = {}) {
   const r = await fetch('/api' + path, { ...opts, headers: { 'content-type': 'application/json', 'x-household': S.code || '' }, body: opts.body && JSON.stringify(opts.body) });
   const d = await r.json(); if (!r.ok) throw new Error(d.error); return d;
 }
+async function api(path, opts = {}) {
+  const d = await rawApi(path, opts);
+  // na een wijziging de bewaarde planning/lijsten meteen vernieuwen, zodat het scherm direct klopt
+  if (opts.method && opts.method !== 'GET' && path !== '/shopping/check' && !path.startsWith('/household')) await Promise.all(Object.keys(S.cache).map(k => load(k)));
+  return d;
+}
+// Haalt data op en bewaart ze; geeft true terug als ze veranderd is
+async function load(path) { const d = await rawApi(path), old = JSON.stringify(S.cache[path]); S.cache[path] = d; return JSON.stringify(d) !== old; }
+// Toon meteen wat we al hebben en ververs op de achtergrond (alleen als je nog op hetzelfde scherm bent)
+function swr(paths, draw) {
+  const tok = S.tok; draw();
+  paths.forEach(p => load(p).then(changed => { if (changed && tok === S.tok && !S.sub) draw(); }).catch(() => {}));
+}
 const loadRecipes = async () => (S.recipes = await api('/recipes'));
-const loadPlan = async (from, to) => (S.plan = await api(`/plan?from=${from}&to=${to}`));
 const planAt = (d, s) => S.plan.find(p => p.date === d && p.slot === s);
 const recipeOf = p => p && S.recipes.find(r => r.id === p.recipe_id);
 
@@ -68,7 +81,7 @@ function pickPerson() {
   $('#ok').onclick = () => { if ($('#n').value.trim()) { localStorage.person = S.person = $('#n').value.trim(); start(); } };
 }
 function render() {
-  S.sub = false; nav.hidden = false;
+  S.tok++; S.sub = false; nav.hidden = false;
   nav.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
   ({ home: renderHome, cal: renderCal, search: renderSearch, db: renderDb, shop: renderShop })[S.tab]();
 }
@@ -93,37 +106,41 @@ function bindMeals() {
 }
 
 /* ---------- Start ---------- */
-async function renderHome() {
-  const from = monday(S.day), to = addDays(from, 6);
-  await loadPlan(from, to);
-  const t = iso(new Date()), unchecked = await api(`/shopping?from=${from}&to=${to}&store=${S.store}`).then(g => g.flatMap(x => x.items).filter(i => !i.checked).length).catch(() => 0);
-  app.innerHTML = `${topbar(`${greet()}, ${esc(S.person)}`, fmt(t, { weekday: 'long', day: 'numeric', month: 'long' }))}
+function renderHome() {
+  const from = monday(S.day), to = addDays(from, 6), pp = `/plan?from=${from}&to=${to}`, sp = `/shopping?from=${from}&to=${to}&store=${S.store}`;
+  swr([pp, sp], () => {
+    S.plan = S.cache[pp] || [];
+    const t = iso(new Date()), shop = S.cache[sp], unchecked = shop ? shop.flatMap(x => x.items).filter(i => !i.checked).length + ' nog te kopen' : 'Bekijk je lijst';
+    app.innerHTML = `${topbar(`${greet()}, ${esc(S.person)}`, fmt(t, { weekday: 'long', day: 'numeric', month: 'long' }))}
   <div class="strip">${Array.from({ length: 7 }, (_, i) => { const d = addDays(from, i), has = S.plan.some(p => p.date === d);
     return `<button data-d="${d}" class="${d === S.day ? 'on' : ''}"><small>${WD[i]}</small><b>${+d.slice(8)}</b>${has ? '<i class="dot"></i>' : '<i class="dot" style="opacity:0"></i>'}</button>`; }).join('')}</div>
   <h2>${S.day === t ? 'Vandaag' : fmt(S.day, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>${dayMeals(S.day)}
   <h2>Snel naar</h2><div class="blocks">
    <button class="block" data-g="search"><div class="ic">${ic('search')}</div><div><b>Recepten zoeken</b><span>Eigen, online en AI</span></div></button>
-   <button class="block" data-g="shop"><div class="ic">${ic('cart')}</div><div><b>Boodschappen</b><span>${unchecked} nog te kopen</span></div></button>
+   <button class="block" data-g="shop"><div class="ic">${ic('cart')}</div><div><b>Boodschappen</b><span>${unchecked}</span></div></button>
    <button class="block" data-g="cal"><div class="ic">${ic('cal')}</div><div><b>Kalender</b><span>Hele maand</span></div></button>
    <button class="block" data-g="db"><div class="ic">${ic('db')}</div><div><b>Database</b><span>${S.recipes.length} recepten</span></div></button></div>`;
-  bindTop(); bindMeals();
-  app.querySelectorAll('.strip button').forEach(b => b.onclick = () => { S.day = b.dataset.d; renderHome(); });
-  app.querySelectorAll('.block').forEach(b => b.onclick = () => go(b.dataset.g));
+    bindTop(); bindMeals();
+    app.querySelectorAll('.strip button').forEach(b => b.onclick = () => { S.day = b.dataset.d; renderHome(); });
+    app.querySelectorAll('.block').forEach(b => b.onclick = () => go(b.dataset.g));
+  });
 }
 
 /* ---------- Kalender ---------- */
-async function renderCal() {
-  const first = S.month, start = monday(first), end = addDays(start, 41);
-  await loadPlan(start, end);
-  const t = iso(new Date());
-  app.innerHTML = `${topbar('Kalender', '')}<div class="mhead"><button id="pm">${ic('back')}</button><b style="font-size:1.15rem;text-transform:capitalize">${fmt(first, { month: 'long', year: 'numeric' })}</b><button id="nm">${ic('next')}</button></div>
+function renderCal() {
+  const first = S.month, start = monday(first), pp = `/plan?from=${start}&to=${addDays(start, 41)}`;
+  swr([pp], () => {
+    S.plan = S.cache[pp] || [];
+    const t = iso(new Date());
+    app.innerHTML = `${topbar('Kalender', '')}<div class="mhead"><button id="pm">${ic('back')}</button><b style="font-size:1.15rem;text-transform:capitalize">${fmt(first, { month: 'long', year: 'numeric' })}</b><button id="nm">${ic('next')}</button></div>
   <div class="cal">${WD.map(w => `<div class="wd">${w}</div>`).join('')}${Array.from({ length: 42 }, (_, i) => { const d = addDays(start, i), n = S.plan.filter(p => p.date === d).length;
     return `<button class="d ${d.slice(0, 7) !== first.slice(0, 7) ? 'out' : ''} ${d === t ? 'today' : ''} ${d === S.day ? 'on' : ''}" data-d="${d}">${+d.slice(8)}<i class="dot" style="${n ? '' : 'opacity:0'}"></i></button>`; }).join('')}</div>
   <h2>${fmt(S.day, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>${dayMeals(S.day)}`;
-  bindTop(); bindMeals();
-  const shift = n => { const d = new Date(first + 'T12:00'); d.setMonth(d.getMonth() + n); S.month = iso(d).slice(0, 8) + '01'; renderCal(); };
-  $('#pm').onclick = () => shift(-1); $('#nm').onclick = () => shift(1);
-  app.querySelectorAll('.cal .d').forEach(b => b.onclick = () => { S.day = b.dataset.d; renderCal(); });
+    bindTop(); bindMeals();
+    const shift = n => { const d = new Date(first + 'T12:00'); d.setMonth(d.getMonth() + n); S.month = iso(d).slice(0, 8) + '01'; renderCal(); };
+    $('#pm').onclick = () => shift(-1); $('#nm').onclick = () => shift(1);
+    app.querySelectorAll('.cal .d').forEach(b => b.onclick = () => { S.day = b.dataset.d; renderCal(); });
+  });
 }
 
 /* ---------- Kies een gerecht voor een dag ---------- */
@@ -247,19 +264,23 @@ function editRecipe(r = { title: '', servings: 2, ingredients: [], steps: '', ma
 }
 
 /* ---------- Boodschappen ---------- */
-async function renderShop() {
-  const from = S.shopStart, to = addDays(from, 6);
-  const groups = await api(`/shopping?from=${from}&to=${to}&store=${S.store}`);
-  const all = groups.flatMap(g => g.items), done = all.filter(i => i.checked).length;
-  app.innerHTML = `${topbar('Boodschappen', `${all.length - done} nog te kopen`)}
+function renderShop() {
+  const from = S.shopStart, to = addDays(from, 6), sp = `/shopping?from=${from}&to=${to}&store=${S.store}`;
+  swr([sp], () => {
+    const groups = S.cache[sp] || [], all = groups.flatMap(g => g.items), done = all.filter(i => i.checked).length;
+    app.innerHTML = `${topbar('Boodschappen', S.cache[sp] ? `${all.length - done} nog te kopen` : 'Laden…')}
   <div class="mhead"><button id="pw">${ic('back')}</button><b>${fmt(from, { day: 'numeric', month: 'short' })} – ${fmt(to, { day: 'numeric', month: 'short' })}</b><button id="nw">${ic('next')}</button></div>
   <div class="seg"><button data-s="colruyt" class="${S.store === 'colruyt' ? 'on' : ''}">Colruyt</button><button data-s="delhaize" class="${S.store === 'delhaize' ? 'on' : ''}">Delhaize / AH</button></div>
   <div class="bar"><i style="width:${all.length ? done / all.length * 100 : 0}%"></i></div>
-  ${groups.length ? groups.map(g => `<div class="dept">${g.dept}</div>${g.items.map(i => `<label class="item ${i.checked ? 'done' : ''}"><input type="checkbox" data-k="${esc(i.key)}" ${i.checked ? 'checked' : ''}><span>${i.qty ? Math.round(i.qty * 10) / 10 + ' ' : ''}${esc(i.unit)} ${esc(i.name)}</span></label>`).join('')}`).join('') : '<p class="muted">Plan eerst gerechten, dan verschijnt hier je lijst.</p>'}`;
-  bindTop();
-  $('#pw').onclick = () => { S.shopStart = addDays(from, -7); renderShop(); }; $('#nw').onclick = () => { S.shopStart = addDays(from, 7); renderShop(); };
-  app.querySelectorAll('.seg button').forEach(b => b.onclick = () => { localStorage.store = S.store = b.dataset.s; renderShop(); });
-  app.querySelectorAll('input[type=checkbox]').forEach(c => c.onchange = async () => { c.closest('label').classList.toggle('done', c.checked); await api('/shopping/check', { method: 'POST', body: { week: from, key: c.dataset.k, checked: c.checked } }); });
+  ${groups.length ? groups.map(g => `<div class="dept">${g.dept}</div>${g.items.map(i => `<label class="item ${i.checked ? 'done' : ''}"><input type="checkbox" data-k="${esc(i.key)}" ${i.checked ? 'checked' : ''}><span>${i.qty ? Math.round(i.qty * 10) / 10 + ' ' : ''}${esc(i.unit)} ${esc(i.name)}</span></label>`).join('')}`).join('') : `<p class="muted">${S.cache[sp] ? 'Plan eerst gerechten, dan verschijnt hier je lijst.' : ''}</p>`}`;
+    bindTop();
+    $('#pw').onclick = () => { S.shopStart = addDays(from, -7); renderShop(); }; $('#nw').onclick = () => { S.shopStart = addDays(from, 7); renderShop(); };
+    app.querySelectorAll('.seg button').forEach(b => b.onclick = () => { localStorage.store = S.store = b.dataset.s; renderShop(); });
+    app.querySelectorAll('input[type=checkbox]').forEach(c => c.onchange = async () => {
+      c.closest('label').classList.toggle('done', c.checked);
+      const it = groups.flatMap(g => g.items).find(i => i.key === c.dataset.k); if (it) it.checked = c.checked;
+      await api('/shopping/check', { method: 'POST', body: { week: from, key: c.dataset.k, checked: c.checked } }); });
+  });
 }
 
 /* ---------- Instellingen ---------- */
