@@ -1,18 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1faf5"/><stop offset="1" stop-color="#d9efe3"/></linearGradient>
-<g id="hand" fill="#fbfefc" stroke="#14513d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
- <path d="M53 112v52c0 5 3 9 7 9s7-4 7-9v-52"/>
- <path d="M24 14c14-8 52-8 74 4 12 8 12 26 8 44l-6 56c-2 18-14 28-30 28H48c-20 0-32-14-32-34V44c0-12 2-24 8-30z"/>
- <path d="M10 34c0-7 5-12 12-12h56c10 0 14 6 14 12s-4 12-14 12H22c-7 0-12-5-12-12z"/>
- <path d="M8 62c0-7 5-12 12-12h58c10 0 14 6 14 12s-4 12-14 12H20c-7 0-12-5-12-12z"/>
- <path d="M10 90c0-7 5-12 12-12h54c10 0 14 6 14 12s-4 12-14 12H22c-7 0-12-5-12-12z"/>
- <path d="M16 118c0-6 4-11 11-11h46c9 0 13 5 13 11s-4 11-13 11H27c-7 0-11-5-11-11z"/>
- <path d="M54 12c-2-12 8-20 22-20 16 0 28 10 28 24 0 9-5 15-12 15H68c-9 0-13-8-14-19z"/>
- <path d="M89 2c5 1 8 5 8 10" stroke-width="3"/></g>
-<g id="knife" fill="#fbfefc" stroke="#14513d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M46 -8C38 -56 32 -104 32 -158C58 -118 72 -62 76 -8z"/><path d="M44 -20C42 -64 40 -110 38 -140" stroke-width="2.5" opacity=".55" fill="none"/></g>
-<g id="fork" fill="#fbfefc" stroke="#14513d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
- <path d="M38 -158C37 -130 36 -112 38 -100C40 -84 50 -76 60 -76 70 -76 80 -84 82 -100C84 -112 83 -130 82 -158"/><path d="M50 -158C50 -130 50 -108 51 -88M60 -158V-80M70 -158C70 -130 70 -108 69 -88" fill="none"/><path d="M55 -76C54 -50 54 -28 56 -8M65 -76C66 -50 66 -28 64 -8" fill="none"/></g></defs>
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4fbf7"/><stop offset="1" stop-color="#dcf0e5"/></linearGradient></defs>
 <rect width="512" height="512" rx="112" fill="url(#g)"/>
-<g transform="translate(124,262) rotate(-5 60 60)"><use href="#knife"/><use href="#hand"/></g>
-<g transform="translate(388,262) scale(-1,1) rotate(-5 60 60)"><use href="#fork"/><use href="#hand"/></g>
+<g transform="rotate(9 256 256) translate(-12 -14)" fill="none" stroke="#14513d" stroke-linecap="round" stroke-linejoin="round">
+ <g stroke-width="3.2">
+  <path d="M190 146C186 220 178 310 170 394"/><path d="M190 146H258"/><path d="M332 152H374C372 220 368 300 360 392"/>
+  <path d="M166 398C230 404 300 410 356 404"/><path d="M170 410C232 418 296 424 350 420"/>
+ </g>
+ <g stroke-width="4.6">
+  <path d="M212 108V168C212 190 222 200 232 204C242 200 254 190 254 168V108"/>
+  <path d="M222 108V176M232 108V184M243 108V176" stroke-width="3.6"/>
+  <path d="M226 204C218 258 208 322 200 360C196 384 206 394 222 394C238 394 246 382 242 358C238 320 240 258 238 204"/>
+  <path d="M222 240C216 290 212 330 212 366" stroke-width="2.6" opacity=".6"/>
+  <path d="M308 94C324 102 334 140 332 192L330 252L306 252L304 150C304 122 303 104 308 94Z"/>
+  <path d="M306 252L303 362C301 386 310 396 322 396C336 396 341 384 339 364L330 252"/>
+  <path d="M316 132C318 170 318 200 316 236" stroke-width="2.6" opacity=".6"/>
+ </g>
+</g>
 </svg>
