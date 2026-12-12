@@ -56,7 +56,15 @@ async function renderWeek() {
   app.innerHTML = `${hero}<div class="row"><button class="sec" id="pw">‹</button><b style="text-align:center;flex:2">${nl(from)} – ${nl(to)}</b><button class="sec" id="nw">›</button></div>
   <div class="card">${DAYS.map((n, i) => { const d = addDays(from, i); return `<div class="day"><b style="width:28px">${n}</b><div style="flex:1">${SLOTS.map(([s, l]) => {
     const p = get(d, s); return `<button class="slot ${p ? '' : 'empty'}" data-d="${d}" data-s="${s}">${p?.image ? `<i class="thumb" style="background-image:url('${esc(p.image)}')"></i>` : ''}<span>${l}: ${p ? esc(p.title || p.note) : '+ kies'}</span></button>`; }).join('')}</div></div>`; }).join('')}</div>
-  <p class="muted">Deel dit huishouden: <input readonly value="${location.origin}/?code=${S.code}" onclick="this.select()"></p>`;
+  <p class="muted">Deel dit huishouden: <input readonly value="${location.origin}/?code=${S.code}" onclick="this.select()"></p>
+  <div class="card"><b>Instellingen</b>
+  <div class="row" style="margin-top:8px"><button class="sec" id="leave">Dit toestel loskoppelen</button><button class="sec danger" id="wipe">Huishouden verwijderen</button></div></div>`;
+  $('#leave').onclick = () => { if (confirm('Dit toestel loskoppelen? Je data blijft bestaan en je kan opnieuw deelnemen met de link.')) { localStorage.clear(); location.href = '/'; } };
+  $('#wipe').onclick = async () => {
+    const t = prompt(`Hiermee verwijder je het huishouden en ALLE recepten, planning en beoordelingen, ook voor je vriendin. Dit kan niet ongedaan worden gemaakt.\n\nTyp VERWIJDER om te bevestigen:`);
+    if (t?.trim().toUpperCase() !== 'VERWIJDER') return;
+    await api('/household', { method: 'DELETE' }); localStorage.clear(); location.href = '/';
+  };
   $('#pw').onclick = () => { S.weekStart = addDays(from, -7); renderWeek(); };
   $('#nw').onclick = () => { S.weekStart = addDays(from, 7); renderWeek(); };
   app.querySelectorAll('.slot').forEach(b => b.onclick = () => pickRecipe(b.dataset.d, b.dataset.s, get(b.dataset.d, b.dataset.s)));

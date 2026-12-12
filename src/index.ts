@@ -27,6 +27,17 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
   const ok = hh.length >= 8 && await db.prepare('SELECT 1 FROM households WHERE code=?').bind(hh).first();
   if (!ok) return json({ error: 'Onbekende code' }, 401);
 
+  if (path === '/household' && m === 'DELETE') {
+    await db.batch([
+      db.prepare('DELETE FROM ratings WHERE recipe_id IN (SELECT id FROM recipes WHERE household=?)').bind(hh),
+      db.prepare('DELETE FROM recipes WHERE household=?').bind(hh),
+      db.prepare('DELETE FROM plan WHERE household=?').bind(hh),
+      db.prepare('DELETE FROM checks WHERE household=?').bind(hh),
+      db.prepare('DELETE FROM households WHERE code=?').bind(hh),
+    ]);
+    return json({ ok: true });
+  }
+
   if (path === '/recipes' && m === 'GET') {
     // Alles wat in het verleden gepland stond telt als gegeten
     const today = new Date().toISOString().slice(0, 10);
