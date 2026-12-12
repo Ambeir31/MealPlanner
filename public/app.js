@@ -299,12 +299,12 @@ function renderShop() {
 }
 
 /* ---------- Instellingen ---------- */
-const TILES = [['code', 'key', 'Huishoudcode', 'Code en delen'], ['naam', 'user', 'Jouw naam', 'Naam wijzigen'], ['loskoppelen', 'out', 'Loskoppelen', 'Dit toestel'], ['verwijderen', 'trash', 'Verwijderen', 'Huishouden wissen']];
+const TILES = [['naam', 'user', 'Jouw naam', 'Naam wijzigen'], ['code', 'key', 'Huishoudcode', 'Code en delen'], ['beheer', 'out', 'Beheer', 'Loskoppelen en verwijderen']];
 const settingsHead = (title, back) => `<div class="top"><h1>${title}</h1><button class="avatar" id="back" style="background:var(--card2);color:var(--tx)">${ic('back')}</button></div>`;
 function renderSettings(section) {
   S.sub = true; nav.hidden = true; scrollTo(0, 0);
   if (!section) {
-    app.innerHTML = `${settingsHead('Instellingen')}<div class="tiles">${TILES.map(([k, i, t, d]) => `<button class="tile ${k === 'verwijderen' ? 'danger' : ''}" data-k="${k}"><div class="ic">${ic(i)}</div><div><b>${t}</b><span>${d}</span></div></button>`).join('')}</div>`;
+    app.innerHTML = `${settingsHead('Instellingen')}<div class="tiles">${TILES.map(([k, i, t, d]) => `<button class="tile" data-k="${k}"><div class="ic">${ic(i)}</div><div><b>${t}</b><span>${d}</span></div></button>`).join('')}</div>`;
     $('#back').onclick = () => render();
     app.querySelectorAll('.tile').forEach(b => b.onclick = () => renderSettings(b.dataset.k));
     return;
@@ -317,8 +317,8 @@ function renderSettings(section) {
       <div class="card"><b>Code wijzigen</b><p class="muted">Kies een nieuwe code van 6 tot 12 cijfers. Andere toestellen moeten daarna de nieuwe code invoeren.</p>
       <input id="newcode" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="Nieuwe code"><p class="warn" id="ce"></p><button class="pri" id="chg" style="width:100%">Code wijzigen</button></div>`,
     naam: `<div class="card"><b>Jouw naam</b><p class="muted">Zo zie je jezelf in de app en bij beoordelingen.</p><input id="nm" value="${esc(S.person)}"><button class="pri" id="svn" style="width:100%">Naam opslaan</button></div>`,
-    loskoppelen: `<div class="card"><b>Dit toestel loskoppelen</b><p class="muted">Dit toestel vergeet het huishouden. Je recepten en planning blijven bewaard en je kan opnieuw deelnemen met de code.</p><button class="pri" id="leave" style="width:100%">Loskoppelen</button></div>`,
-    verwijderen: `<div class="card"><b>Huishouden verwijderen</b><p class="muted">Dit wist het huishouden en alle recepten, planning en beoordelingen, ook voor je vriendin. Dit kan niet ongedaan worden gemaakt.</p>
+    beheer: `<div class="card"><b>Dit toestel loskoppelen</b><p class="muted">Dit toestel vergeet het huishouden. Je recepten en planning blijven bewaard en je kan opnieuw deelnemen met de code.</p><button class="pri" id="leave" style="width:100%">Loskoppelen</button></div>
+      <div class="card"><b style="color:var(--danger)">Huishouden verwijderen</b><p class="muted">Dit wist het huishouden en alle recepten, planning en beoordelingen, ook voor je vriendin. Dit kan niet ongedaan worden gemaakt.</p>
       <input id="conf" placeholder="Typ VERWIJDER om te bevestigen" autocomplete="off"><button class="pri danger-fill" id="wipe" style="width:100%" disabled>Definitief verwijderen</button></div>`,
   }[section];
   app.innerHTML = settingsHead(title) + body;
@@ -332,8 +332,8 @@ function renderSettings(section) {
     };
   }
   if (section === 'naam') $('#svn').onclick = () => { if ($('#nm').value.trim()) { localStorage.person = S.person = $('#nm').value.trim(); renderSettings(); } };
-  if (section === 'loskoppelen') $('#leave').onclick = () => { localStorage.clear(); location.href = '/'; };
-  if (section === 'verwijderen') {
+  if (section === 'beheer') $('#leave').onclick = () => { localStorage.clear(); location.href = '/'; };
+  if (section === 'beheer') {
     $('#conf').oninput = e => { $('#wipe').disabled = e.target.value.trim().toUpperCase() !== 'VERWIJDER'; };
     $('#wipe').onclick = async () => { await api('/household', { method: 'DELETE' }); localStorage.clear(); location.href = '/'; };
   }
