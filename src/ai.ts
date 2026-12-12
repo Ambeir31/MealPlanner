@@ -12,23 +12,11 @@ export const aiAvailable = (env: AiEnv) => !!(env.ANTHROPIC_API_KEY || env.AI);
 
 /** Gebruikt Anthropic als er een sleutel is, anders Cloudflare Workers AI (gratis laag). */
 export async function extractRecipe(env: AiEnv, input: { text?: string; image?: string }) {
-  const prompt = `${PROMPT}\n\n${input.text ? 'Tekst:\n' + input.text : 'Zie afbeelding.'}`;
-  return parse(await ask(env, prompt, input.image));
-}
-
-const GEN_PROMPT = `Schrijf een volledig, realistisch recept voor 2 personen in het Nederlands (Belgische context, metrische eenheden, ingrediënten die je bij Colruyt of Delhaize vindt).
-Antwoord ENKEL met JSON in dit formaat:
-{"title": string, "servings": 2, "main_ingredient": string, "ingredients": [{"name": string, "qty": number|null, "unit": string|null}], "steps": string}
-- steps: genummerde stappen gescheiden door nieuwe regels`;
-
-export async function generateRecipe(env: AiEnv, query: string) {
-  return parse(await ask(env, `${GEN_PROMPT}\n\nGerecht: ${query.slice(0, 200)}`));
-}
-
-async function ask(env: AiEnv, prompt: string, image?: string): Promise<string> {
   if (!aiAvailable(env)) throw new Error('AI is nog niet ingesteld.');
-  if (image && !/^data:image\/[\w+.-]+;base64,.+$/.test(image)) throw new Error('Ongeldige afbeelding');
-  return env.ANTHROPIC_API_KEY ? viaAnthropic(env.ANTHROPIC_API_KEY, prompt, image) : viaWorkersAi(env.AI!, prompt, image);
+  const prompt = `${PROMPT}\n\n${input.text ? 'Tekst:\n' + input.text : 'Zie afbeelding.'}`;
+  if (input.image && !/^data:image\/[\w+.-]+;base64,.+$/.test(input.image)) throw new Error('Ongeldige afbeelding');
+  const txt = env.ANTHROPIC_API_KEY ? await viaAnthropic(env.ANTHROPIC_API_KEY, prompt, input.image) : await viaWorkersAi(env.AI!, prompt, input.image);
+  return parse(txt);
 }
 
 async function viaAnthropic(apiKey: string, prompt: string, image?: string): Promise<string> {
