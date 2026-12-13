@@ -130,3 +130,17 @@ nav button{border-radius:25px}nav button.on{border-radius:25px}
 :root[data-pattern=storm] .seg .on{background:oklch(.36 .008 250)}
 :root[data-pattern=storm] .meal:not(.sm):not(.empty){background-color:oklch(.22 .005 250)}
 :root[data-pattern=storm] .dept{color:var(--tx)}:root[data-pattern=storm] .dept::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ac);margin-right:8px}
+/* Kleurpatroon Desert (60-30-10): 60% woestijnzand = achtergrond, 30% olijfgroen = kaarten, menu en knoppen, 10% signaalgeel = accenten */
+:root[data-pattern=desert]{--bg:oklch(.83 .055 88);--card:oklch(.43 .06 118);--card2:oklch(.36 .055 118);--line:rgb(60 55 10 / .2);--tx:oklch(.22 .03 115);--mut:oklch(.4 .04 105);--glass:oklch(.4 .06 118 / .92);--sh:0 6px 18px rgb(70 60 10 / .25);--ac:oklch(.9 .18 100);--acon:oklch(.2 .03 115);--danger:oklch(.5 .18 28);background:var(--bg)}
+/* alles wat olijfgroen is krijgt lichte tekst */
+:root[data-pattern=desert] :is(.card,.block,.tile,.rc,.gc,.search,.meal.sm,.meal.empty,.strip button,.cal button.d,nav,.mhead button,.lbt,.seg,.chips button,.chips span,.tags button,.tags span,button.sec,a.sec,.price,.favbtn,.stepper button,.gi,.tm,.next,.dev){--tx:oklch(.96 .03 95);--mut:oklch(.86 .04 100);--line:rgb(255 255 255 / .16);--danger:oklch(.84 .13 25);color:var(--tx)}
+:root[data-pattern=desert] :is(.chips,.tags) .on{color:var(--acon);--tx:var(--acon)}
+:root[data-pattern=desert] .strip .on,:root[data-pattern=desert] .cal .on{color:var(--acon)}
+:root[data-pattern=desert] .seg .on{background:oklch(.5 .065 118)}
+:root[data-pattern=desert] .meal:not(.sm):not(.empty){background-color:oklch(.38 .06 118);color:#fff}
+:root[data-pattern=desert] .dept{color:var(--tx)}:root[data-pattern=desert] .dept::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:oklch(.8 .17 100);margin-right:8px}
+:root[data-pattern=desert] .ld{color:oklch(.35 .06 118)}:root[data-pattern=desert] .pri .ld{color:var(--acon)}
+:root[data-pattern=desert] a{color:oklch(.32 .06 118)}:root[data-pattern=desert] a.pri{color:var(--acon)}
+:root[data-pattern=desert] .block .ic,:root[data-pattern=desert] .tile .ic{background:oklch(.9 .18 100 / .18);color:var(--ac)}
+:root[data-pattern=desert] nav button.on{background:oklch(.9 .18 100 / .22);color:var(--ac)}
+:root[data-pattern=desert] #back,:root[data-pattern=desert] #x{--tx:oklch(.96 .03 95)}
