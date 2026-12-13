@@ -47,7 +47,7 @@ let mbN = 0;
 const loader = (size = 36, text = '') => { const id = 'mb' + ++mbN; return `<span class="ld" role="status" aria-label="${esc(text || 'Laden')}"><svg width="${size}" height="${size}" viewBox="0 0 100 100"><defs><filter id="${id}"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/></filter></defs><g filter="url(#${id})" fill="currentColor"><circle cy="50" r="15" cx="30"><animate attributeName="cx" values="30;70;30" keyTimes="0;.5;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1" dur="1.6s" repeatCount="indefinite"/></circle><circle cy="50" r="15" cx="70"><animate attributeName="cx" values="70;30;70" keyTimes="0;.5;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1" dur="1.6s" repeatCount="indefinite"/></circle></g></svg>${text ? `<span>${esc(text)}</span>` : ''}</span>`; };
 const ic = n => `<svg class="i" viewBox="0 0 24 24">${IC[n]}</svg>`;
 const bg = (img, shade = '') => `background-image:${shade}url('${esc(img || '')}')`;
-const SHADE = 'linear-gradient(transparent 25%,rgba(0,0,0,.72)),';
+const SHADE = 'linear-gradient(in oklch,transparent 25%,rgb(0 0 0 / 0.72)),';
 // Favoriet = iemand van het huishouden heeft het gerecht een sterretje gegeven
 const isFav = r => Object.values(r.ratings || {}).some(v => v >= 4);
 const avg = r => (isFav(r) ? 1 : 0);
@@ -295,7 +295,7 @@ function viewRecipe(r, ctx, people = L.scale ? S.prefs.people : r.servings) {
   S.sub = true; scrollTo(0, 0);
   const steps = (r.steps || '').split('\n').map(x => x.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean);
   const vid = r.source_url && /instagram|tiktok|youtu/i.test(r.source_url);
-  app.innerHTML = `<div class="dhero" style="${bg(r.image, 'linear-gradient(transparent 55%,var(--bg)),')}"><button class="round" id="back">${ic('back')}</button><button class="round r" id="edit">${ic('edit')}</button></div>
+  app.innerHTML = `<div class="dhero" style="${bg(r.image, 'linear-gradient(in oklch,transparent 55%,var(--bg)),')}"><button class="round" id="back">${ic('back')}</button><button class="round r" id="edit">${ic('edit')}</button></div>
   <h1 style="font-size:1.6rem">${esc(r.title)}</h1>
   <div class="chips">${r.minutes && L.meta ? `<span>${ic('clock')} ${r.minutes} min</span>` : ''}${r.difficulty && L.meta ? `<span>${esc(r.difficulty)}</span>` : ''}<span>${r.eaten_count}× gegeten</span>${(r.labels || []).map(l => `<span>${esc(l)}</span>`).join('')}</div>
   <button class="favbtn ${(r.ratings[S.person] || 0) >= 4 ? 'on' : ''}" id="fav">${ic('star')} ${(r.ratings[S.person] || 0) >= 4 ? 'Favoriet' : 'Toevoegen aan favorieten'}</button>
