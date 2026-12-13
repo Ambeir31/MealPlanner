@@ -37,7 +37,7 @@ const IC = {
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M8 3v4M16 3v4M3 10h18"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', cart: '<path d="M3 4h3l2.5 11h9L20 8H7"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
   db: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>', chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>', camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>', pdf: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 14h6M9 17h4"/>', timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>', list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', move: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>', chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>', camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>', pdf: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 14h6M9 17h4"/>', timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>', list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   play: '<path d="M8 5l11 7-11 7z"/>', spark: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>', fork: '<path d="M7 3v8M4 3v5a3 3 0 006 0V3M7 11v10M17 3c-3 2-3 8 0 10v8"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
   out: '<path d="M9 4H6a2 2 0 00-2 2v12a2 2 0 002 2h3M15 8l4 4-4 4M19 12H9"/>', palette: '<path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.4-2-.7-1.3.1-2.6 1.6-2.6H17a4 4 0 004-4c0-5-4-9.4-9-9.4z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
@@ -179,13 +179,30 @@ function dayMeals(d) {
   const big = slotList()[0][0];
   return slotList().map(([s, l]) => {
     const p = planAt(d, s), r = recipeOf(p), small = s !== big;
-    const x = `<span class="x" role="button" tabindex="0" aria-label="Van deze dag halen" data-x>${ic('close')}</span>`;
+    const x = `<span class="acts"><span class="x" role="button" tabindex="0" aria-label="Verzetten" data-mv>${ic('move')}</span><span class="x" role="button" tabindex="0" aria-label="Van deze dag halen" data-x>${ic('close')}</span></span>`;
     if (r) return `<button class="meal ${small ? 'sm' : ''}" data-d="${d}" data-s="${s}" style="${small ? '' : bg(r.image, SHADE)}">${x}${small ? `<div class="pic" style="width:52px;height:52px;${bg(r.image)}"></div>` : ''}<div style="${small ? 'color:var(--tx)' : ''}"><small>${l}</small><h3>${esc(r.title)}</h3></div></button>`;
     if (p?.note) return `<button class="meal sm" data-d="${d}" data-s="${s}" style="color:var(--tx);background:var(--card)">${x}<div><small>${l}</small><h3>${esc(p.note)}</h3></div></button>`;
     return `<button class="meal empty ${small ? 'sm' : ''}" data-d="${d}" data-s="${s}">${ic('plus')}<span>${l} kiezen</span></button>`;
   }).join('');
 }
+// Verzetten: kies een dag (twee weken in beeld of een eigen datum) en eventueel een andere maaltijd
+function moveMeal(date, slot) {
+  const el = document.createElement('div'); el.className = 'lb'; let toSlot = slot; const first = monday(date);
+  const close = () => el.remove();
+  const draw = () => {
+    el.innerHTML = `<div class="lbt"><b>Verzetten naar</b><p class="muted">${esc(slotName(slot))} van ${fmt(date, { weekday: 'long', day: 'numeric', month: 'long' })}. Staat daar al iets, dan worden ze omgewisseld.</p>
+    <div class="mv7">${Array.from({ length: 14 }, (_, i) => { const d = addDays(first, i); return `<button data-to="${d}" class="${d === date ? 'cur' : ''} ${d === today() ? 'tdy' : ''}" ${d === date && toSlot === slot ? 'disabled' : ''}><small>${WD[i % 7]}</small><b>${+d.slice(8)}</b></button>`; }).join('')}</div>
+    <div class="row" style="margin-top:8px"><input id="mvd" type="date" value="${date}"><select id="mvs">${[...new Set([...slotList().map(x => x[0]), slot])].map(k => `<option value="${k}" ${k === toSlot ? 'selected' : ''}>${esc(slotName(k))}</option>`).join('')}</select></div>
+    <div class="row"><button class="sec" id="mvx">Annuleren</button><button class="pri" id="mvg">Verzetten</button></div></div>`;
+    $('#mvx').onclick = close; $('#mvs').onchange = e => { toSlot = e.target.value; draw(); };
+    const go = async to => { try { await api('/plan/move', { method: 'POST', body: { from: { date, slot }, to: { date: to, slot: toSlot } } }); close(); S.day = to; tick(); render(); } catch (er) { alert(er.message); } };
+    el.querySelectorAll('[data-to]').forEach(b => b.onclick = () => go(b.dataset.to));
+    $('#mvg').onclick = () => $('#mvd').value && go($('#mvd').value);
+  };
+  document.body.append(el); draw();
+}
 function bindMeals() {
+  app.querySelectorAll('.meal [data-mv]').forEach(x => x.onclick = e => { e.stopPropagation(); const { d, s } = x.closest('.meal').dataset; moveMeal(d, s); });
   app.querySelectorAll('.meal [data-x]').forEach(x => x.onclick = async e => {
     e.stopPropagation(); const { d, s } = x.closest('.meal').dataset; tick(); x.closest('.meal').style.opacity = .4;
     try { await api('/plan', { method: 'PUT', body: { date: d, slot: s, recipe_id: null } }); } catch (er) { alert(er.message); }

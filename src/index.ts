@@ -241,6 +241,19 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
     else await db.prepare('INSERT INTO plan (household,date,slot,recipe_id,note) VALUES (?,?,?,?,?) ON CONFLICT(household,date,slot) DO UPDATE SET recipe_id=excluded.recipe_id, note=excluded.note').bind(hh, date, slot, recipe_id ?? null, note ?? '').run();
     return json({ ok: true });
   }
+  // Een maaltijd naar een andere dag of plek verzetten; staat daar al iets, dan worden ze omgewisseld
+  if (path === '/plan/move' && m === 'POST') {
+    const b: any = await req.json(), SL = ['breakfast', 'lunch', 'dinner', 'snack'];
+    if (!validDate(b.from?.date) || !validDate(b.to?.date) || !SL.includes(b.from?.slot) || !SL.includes(b.to?.slot)) return json({ error: 'Ongeldige plek' }, 400);
+    if (b.from.date === b.to.date && b.from.slot === b.to.slot) return json({ ok: true, swapped: false });
+    const get = (d: string, s: string) => db.prepare('SELECT recipe_id,note FROM plan WHERE household=? AND date=? AND slot=?').bind(hh, d, s).first() as Promise<any>;
+    const a = await get(b.from.date, b.from.slot), t = await get(b.to.date, b.to.slot);
+    if (!a) return json({ error: 'Deze maaltijd staat niet meer in de planning.' }, 404);
+    const put = db.prepare('INSERT INTO plan (household,date,slot,recipe_id,note) VALUES (?,?,?,?,?) ON CONFLICT(household,date,slot) DO UPDATE SET recipe_id=excluded.recipe_id, note=excluded.note, eaten=0');
+    const del = db.prepare('DELETE FROM plan WHERE household=? AND date=? AND slot=?');
+    await db.batch([t ? put.bind(hh, b.from.date, b.from.slot, t.recipe_id, t.note || '') : del.bind(hh, b.from.date, b.from.slot), put.bind(hh, b.to.date, b.to.slot, a.recipe_id, a.note || '')]);
+    return json({ ok: true, swapped: !!t });
+  }
   if (path === '/plan/eaten' && m === 'POST') {
     const { date, slot } = (await req.json()) as any;
     const p: any = await db.prepare('SELECT recipe_id FROM plan WHERE household=? AND date=? AND slot=?').bind(hh, date, slot).first();
