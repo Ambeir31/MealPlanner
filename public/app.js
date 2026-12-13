@@ -179,12 +179,18 @@ function dayMeals(d) {
   const big = slotList()[0][0];
   return slotList().map(([s, l]) => {
     const p = planAt(d, s), r = recipeOf(p), small = s !== big;
-    if (r) return `<button class="meal ${small ? 'sm' : ''}" data-d="${d}" data-s="${s}" style="${small ? '' : bg(r.image, SHADE)}">${small ? `<div class="pic" style="width:52px;height:52px;${bg(r.image)}"></div>` : ''}<div style="${small ? 'color:var(--tx)' : ''}"><small>${l}</small><h3>${esc(r.title)}</h3></div></button>`;
-    if (p?.note) return `<button class="meal sm" data-d="${d}" data-s="${s}" style="color:var(--tx);background:var(--card)"><div><small>${l}</small><h3>${esc(p.note)}</h3></div></button>`;
+    const x = `<span class="x" role="button" tabindex="0" aria-label="Van deze dag halen" data-x>${ic('close')}</span>`;
+    if (r) return `<button class="meal ${small ? 'sm' : ''}" data-d="${d}" data-s="${s}" style="${small ? '' : bg(r.image, SHADE)}">${x}${small ? `<div class="pic" style="width:52px;height:52px;${bg(r.image)}"></div>` : ''}<div style="${small ? 'color:var(--tx)' : ''}"><small>${l}</small><h3>${esc(r.title)}</h3></div></button>`;
+    if (p?.note) return `<button class="meal sm" data-d="${d}" data-s="${s}" style="color:var(--tx);background:var(--card)">${x}<div><small>${l}</small><h3>${esc(p.note)}</h3></div></button>`;
     return `<button class="meal empty ${small ? 'sm' : ''}" data-d="${d}" data-s="${s}">${ic('plus')}<span>${l} kiezen</span></button>`;
   }).join('');
 }
 function bindMeals() {
+  app.querySelectorAll('.meal [data-x]').forEach(x => x.onclick = async e => {
+    e.stopPropagation(); const { d, s } = x.closest('.meal').dataset; tick(); x.closest('.meal').style.opacity = .4;
+    try { await api('/plan', { method: 'PUT', body: { date: d, slot: s, recipe_id: null } }); } catch (er) { alert(er.message); }
+    render();
+  });
   app.querySelectorAll('.meal').forEach(b => b.onclick = () => {
     const { d, s } = b.dataset, p = planAt(d, s), r = recipeOf(p);
     r ? viewRecipe(r, { d, s }) : pickRecipe(d, s, p);

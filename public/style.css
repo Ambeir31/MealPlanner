@@ -152,3 +152,7 @@ nav button{border-radius:25px}nav button.on{border-radius:25px}
 /* statistieken: lijngrafiek en tabel */
 .legend{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;font-size:.85rem}.chart{color:var(--tx)}
 .tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}.tbl th,.tbl td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}.tbl th:first-child,.tbl td:first-child{text-align:left}.tbl th{font-size:.75rem;color:var(--mut);font-weight:600;white-space:nowrap}.tbl tfoot td{font-weight:700;border-bottom:0}.tbl tbody tr:last-child td{border-bottom:1px solid var(--line)}
+/* kruisje om een maaltijd van de dag te halen */
+.meal .x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:oklch(0 0 0 / .45);color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:1}
+.meal .x svg{width:16px;height:16px}.meal.sm .x{position:static;margin-left:auto;flex:none;background:var(--card2);color:var(--mut);backdrop-filter:none}
+.meal.sm .x{order:9}
