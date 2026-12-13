@@ -3,7 +3,7 @@
 <title>MealPlanner</title><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" id="tc" content="#f3f5f4">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>try{var l=JSON.parse(localStorage.look||'{}'),r=document.documentElement,s=l.pattern==='storm',e=l.pattern==='desert',d=s||(!e&&(l.theme==='dark'||(l.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)));r.dataset.theme=d?'dark':'light';r.dataset.size=l.size||'m';if(s||e)r.dataset.pattern=l.pattern;var c=JSON.parse(localStorage.lookCss||'null');if(c&&!s&&!e){r.style.setProperty('--ac',d?c.da:c.la);r.style.setProperty('--acon',d?c.do:c.lo)}}catch(e){}</script>
+<script>try{var l=JSON.parse(localStorage.look||'{}'),r=document.documentElement,s=l.pattern==='storm',e=l.pattern==='desert'||l.pattern==='polar',d=s||(!e&&(l.theme==='dark'||(l.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)));r.dataset.theme=d?'dark':'light';r.dataset.size=l.size||'m';if(s||e)r.dataset.pattern=l.pattern;var c=JSON.parse(localStorage.lookCss||'null');if(c&&!s&&!e){r.style.setProperty('--ac',d?c.da:c.la);r.style.setProperty('--acon',d?c.do:c.lo)}}catch(e){}</script>
 <link rel="stylesheet" href="/style.css"></head>
 <body><main id="app"></main><nav id="tabs" hidden></nav>
 <script type="module" src="/app.js"></script></body></html>

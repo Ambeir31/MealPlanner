@@ -4,15 +4,15 @@ const jget = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d; } catch 
 // Per toestel: uiterlijk en gebruik
 const L = { pattern: 'standaard', theme: 'auto', size: 'm', meta: true, scale: true, accent: 'groen', awake: true, sound: false, hideCode: false, units: 'auto', store: localStorage.store || 'colruyt', ...jget('look', {}) };
 const saveL = () => { localStorage.look = JSON.stringify(L); localStorage.store = L.store; applyLook(); };
-const dark = () => L.pattern === 'storm' || (L.pattern !== 'desert' && (L.theme === 'dark' || (L.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)));
+const dark = () => L.pattern === 'storm' || (!['desert', 'polar'].includes(L.pattern) && (L.theme === 'dark' || (L.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)));
 function applyLook() {
   const r = document.documentElement, d = dark(), c = PALETTE.find(p => p.id === L.accent) || PALETTE[0];
   r.dataset.theme = d ? 'dark' : 'light'; r.dataset.size = L.size;
   // Kleurpatroon 60-30-10: stormgrijs, matzwart en veiligheidsoranje komen uit de stijl, niet uit het palet
-  if (L.pattern === 'storm' || L.pattern === 'desert') { r.dataset.pattern = L.pattern; r.style.removeProperty('--ac'); r.style.removeProperty('--acon'); }
+  if (L.pattern !== 'standaard') { r.dataset.pattern = L.pattern; r.style.removeProperty('--ac'); r.style.removeProperty('--acon'); }
   else { delete r.dataset.pattern; const hex = d ? c.dark : c.light; r.style.setProperty('--ac', hex); r.style.setProperty('--acon', onColor(hex)); }
   localStorage.lookCss = JSON.stringify({ la: c.light, lo: onColor(c.light), da: c.dark, do: onColor(c.dark) });
-  const tc = document.getElementById('tc'); if (tc) tc.content = L.pattern === 'storm' ? '#5d6773' : L.pattern === 'desert' ? '#d9c8a0' : d ? '#0e1311' : '#f3f5f4';
+  const tc = document.getElementById('tc'); if (tc) tc.content = L.pattern === 'storm' ? '#5d6773' : L.pattern === 'desert' ? '#d9c8a0' : L.pattern === 'polar' ? '#f4f8fb' : d ? '#0e1311' : '#f3f5f4';
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => L.theme === 'auto' && applyLook());
 const device = localStorage.device || (localStorage.device = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)));
@@ -560,7 +560,7 @@ function renderSettings(section) {
       <div class="card"><b>Code wijzigen</b><p class="muted">Kies een nieuwe code van 6 tot 12 cijfers. Andere toestellen moeten daarna de nieuwe code invoeren.</p>
       <input id="newcode" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="Nieuwe code"><p class="warn" id="ce"></p><button class="pri" id="chg" style="width:100%">Code wijzigen</button></div>`,
     naam: `<div class="card"><b>Jouw naam</b><p class="muted">Zo zie je jezelf in de app en bij beoordelingen.</p><input id="nm" value="${esc(S.person)}"><button class="pri" id="svn" style="width:100%">Naam opslaan</button></div>`,
-    look: `<div class="card"><b>Kleurpatroon</b><p class="muted">Storm: 60% stormgrijs, 30% matzwart, 10% veiligheidsoranje. Desert: 60% woestijnzand, 30% olijfgroen, 10% signaalgeel.</p>${seg('pt', [['standaard', 'Standaard'], ['storm', 'Storm'], ['desert', 'Desert']], L.pattern)}</div>
+    look: `<div class="card"><b>Kleurpatroon</b><p class="muted">Storm: 60% stormgrijs, 30% matzwart, 10% veiligheidsoranje. Desert: 60% woestijnzand, 30% olijfgroen, 10% signaalgeel. Polar: 60% poolwit, 30% gletsjerblauw, 10% racerood.</p>${seg('pt', [['standaard', 'Standaard'], ['storm', 'Storm'], ['desert', 'Desert'], ['polar', 'Polar']], L.pattern)}</div>
       ${L.pattern !== 'standaard' ? '' : `<div class="card"><b>Accentkleur</b><div class="swatches">${PALETTE.map(c => `<button class="swatch ${c.id === L.accent ? 'on' : ''}" data-c="${c.id}" aria-label="${c.name}" style="background:${dark() ? c.dark : c.light};color:${onColor(dark() ? c.dark : c.light)}">${c.id === L.accent ? ic('check') : ''}</button>`).join('')}</div></div>
       <div class="card"><b>Thema</b>${seg('th', [['auto', 'Automatisch'], ['light', 'Licht'], ['dark', 'Donker']], L.theme)}</div>`}
       <div class="card"><b>Tekstgrootte</b>${seg('sz', [['s', 'Klein'], ['m', 'Normaal'], ['l', 'Groot'], ['xl', 'Extra groot']], L.size)}</div>`,

@@ -144,3 +144,8 @@ nav button{border-radius:25px}nav button.on{border-radius:25px}
 :root[data-pattern=desert] .block .ic,:root[data-pattern=desert] .tile .ic{background:oklch(.9 .18 100 / .18);color:var(--ac)}
 :root[data-pattern=desert] nav button.on{background:oklch(.9 .18 100 / .22);color:var(--ac)}
 :root[data-pattern=desert] #back,:root[data-pattern=desert] #x{--tx:oklch(.96 .03 95)}
+/* Kleurpatroon Polar (60-30-10): 60% poolwit = achtergrond, 30% gletsjerblauw = kaarten, menu en velden, 10% racerood = accenten */
+:root[data-pattern=polar]{--bg:oklch(.975 .006 240);--card:oklch(.9 .045 235);--card2:oklch(.85 .05 235);--line:rgb(20 60 100 / .14);--tx:oklch(.22 .03 250);--mut:oklch(.45 .03 245);--glass:oklch(.92 .04 235 / .85);--sh:0 6px 18px rgb(40 90 140 / .15);--ac:oklch(.55 .22 27);--acon:#fff;--danger:oklch(.42 .17 27);background:var(--bg)}
+:root[data-pattern=polar] .seg .on{background:oklch(.975 .006 240)}
+:root[data-pattern=polar] .meal:not(.sm):not(.empty){background-color:oklch(.45 .07 245)}
+:root[data-pattern=polar] .meal.empty{background:var(--card)!important}
