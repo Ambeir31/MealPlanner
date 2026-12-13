@@ -4,3 +4,9 @@ test('prijs uit JSON-LD', () => assert.equal(priceFromHtml('<script type="applic
 test('geen JSON-LD, geen prijs', () => assert.equal(priceFromHtml('<p>"price": 3</p>'), null));
 test('schattingen parsen', () => assert.deepEqual(parseEstimates('ok {"prijzen":[{"naam":"Kip","prijs":4.5},{"naam":"x","prijs":-1}]}'), { kip: 4.5 }));
 test('winkelkeuze', () => { assert.equal(sanitizePrefs({ store: 'aldi' }).store, 'aldi'); assert.equal(sanitizePrefs({ store: 'foo' }).store, 'colruyt'); });
+import { parseNutrition } from '../src/ai.ts'; import { esc, num, addDays, validDate, safeImage, sharedPage } from '../src/extras.ts';
+test('voeding parsen', () => assert.deepEqual(parseNutrition('{"kcal": 540.4, "protein": 31}'), { kcal: 540, protein: 31 }));
+test('voeding onzin', () => assert.deepEqual(parseNutrition('geen json'), { kcal: null, protein: null }));
+test('hulp', () => { assert.equal(num('abc'), null); assert.equal(addDays('2026-12-30', 3), '2027-01-02'); assert.ok(validDate('2026-02-03')); assert.ok(!validDate('x')); assert.equal(esc('<a>'), '&lt;a&gt;'); });
+test('veilige afbeelding', () => { assert.equal(safeImage('javascript:alert(1)'), ''); assert.equal(safeImage('data:image/svg+xml;base64,AAA'), ''); assert.ok(safeImage('data:image/jpeg;base64,AAAA')); });
+test('gedeelde pagina escapet', () => { const h = sharedPage({ title: '<script>x</script>', ingredients: [{ name: '<b>', qty: 1 }], steps: '1. a', servings: 2 }, false); assert.ok(!h.includes('<script>x')); assert.ok(h.includes('&lt;b&gt;')); });

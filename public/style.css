@@ -112,3 +112,15 @@ nav button{border-radius:25px}nav button.on{border-radius:25px}
 /* productfoto's op wit: het wit verdwijnt */
 .prod{mix-blend-mode:multiply}:root[data-theme=dark] .prod{mix-blend-mode:normal;background:#fff;border-radius:12px}
 :root[data-theme=dark] .seg .on{background:oklch(.37 .016 165)}
+/* uitbreidingen: foto's, timers, statistieken, spraak */
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gi{aspect-ratio:1;border:0;border-radius:14px;background-size:cover;background-position:center;background-color:var(--card2);position:relative;color:var(--mut);display:flex;align-items:center;justify-content:center}
+.gi small{position:absolute;left:6px;bottom:6px;padding:2px 7px;border-radius:8px;background:oklch(0 0 0 / .55);color:#fff;font-size:.7rem}
+.filebtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border-radius:16px;padding:12px;cursor:pointer}
+.lb{position:fixed;inset:0;z-index:30;background:oklch(0 0 0 / .86);display:flex;flex-direction:column;justify-content:center;padding:20px;gap:14px;overflow:auto}.lb img{width:100%;max-height:60dvh;object-fit:contain;border-radius:16px}.lbt{background:var(--card);border-radius:24px;padding:14px}.lbt p{margin:6px 0 10px}
+.mic{flex:0!important;width:46px;height:46px;padding:0!important;display:flex;align-items:center;justify-content:center;border-radius:50%!important}.mic[hidden]{display:none}.mic.rec{background:var(--danger);color:#fff;animation:ldp 1s ease-in-out infinite}
+.timers{display:flex;gap:8px;overflow-x:auto;margin:6px -4px;padding:4px}.tm{display:flex;align-items:center;gap:8px;background:var(--card2);border-radius:18px;padding:8px 8px 8px 12px;white-space:nowrap;flex:none}.tm b{font-variant-numeric:tabular-nums;font-size:1.1rem}.tm small{color:var(--mut)}.tm button{border:0;background:none;padding:2px;display:flex}
+.tm.fin{background:var(--ac);color:var(--acon);animation:ldp .8s ease-in-out infinite}.tm.fin small{color:inherit}
+.cook .next{color:var(--mut);background:var(--card);border-radius:18px;padding:12px 14px;margin:10px 0;font-size:.95rem}.cook .next small{display:block;text-transform:uppercase;letter-spacing:.06em;font-size:.68rem;margin-bottom:2px}
+.cook .txt{flex:1 1 auto}.cook .chips{margin:6px 0}.ing p.cur{color:var(--ac);font-weight:600}
+.stack{display:flex;height:22px;border-radius:12px;overflow:hidden;gap:2px;margin:12px 0}.stack i{display:block;min-width:6px}
+.sq{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}

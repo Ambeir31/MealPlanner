@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fmtQty, scaleQty, blockedBy, isFish, hasWord, onColor, shareText, relTime, PALETTE } from '../public/lib.js';
+import { fmtQty, scaleQty, blockedBy, isFish, hasWord, onColor, shareText, relTime, PALETTE, kind, parseDurations, clock, dayTotals } from '../public/lib.js';
 
 test('hoeveelheden netjes tonen', () => {
   assert.equal(fmtQty(1500, 'g'), '1,5 kg'); assert.equal(fmtQty(1500, 'g', 'basic'), '1500 g'); assert.equal(fmtQty(2, 'kg', 'basic'), '2000 g');
@@ -25,3 +25,12 @@ test('lijst delen', () => {
   assert.equal(t, 'Boodschappenlijst\n\nGroenten\n- 2 ui\n\nVlees\n- 1,2 kg kip');
 });
 test('relatieve tijd', () => { assert.equal(relTime(1000, 1000), 'zojuist'); assert.equal(relTime(0, 3 * 3600e3), '3 uur geleden'); });
+
+test('tijden herkennen', () => {
+  assert.deepEqual(parseDurations('Kook 20-25 minuten en rust 1 uur').map(d => d.secs), [1500, 3600]);
+  assert.deepEqual(parseDurations('30 sec bakken, 1,5 uur sudderen').map(d => d.secs), [30, 5400]);
+  assert.deepEqual(parseDurations('Voeg 2 uien en 500 g rijst toe, minuten later'), []);
+});
+test('klok', () => { assert.equal(clock(65), '1:05'); assert.equal(clock(3725), '1:02:05'); assert.equal(clock(-3), '0:00'); });
+test('soort gerecht', () => { assert.equal(kind({ title: 'Kipcurry', ingredients: [] }), 'vlees'); assert.equal(kind({ title: 'Zalm met rijst', ingredients: [] }), 'vis'); assert.equal(kind({ title: 'Pasta pesto', ingredients: [] }), 'vegetarisch'); });
+test('dagtotalen', () => assert.deepEqual(dayTotals([{ kcal: 500, protein: 30 }, { kcal: null }, { kcal: 300, protein: 10 }]), { kcal: 800, protein: 40, known: 2 }));

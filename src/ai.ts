@@ -18,12 +18,23 @@ export async function extractRecipe(env: AiEnv, input: { text?: string; image?: 
 
 const GEN_PROMPT = `Schrijf een volledig, realistisch recept voor 2 personen in het Nederlands (Belgische context, metrische eenheden, ingrediënten die je bij Colruyt of Delhaize vindt).
 Antwoord ENKEL met JSON in dit formaat:
-{"title": string, "servings": 2, "minutes": number, "difficulty": "makkelijk"|"gemiddeld"|"moeilijk", "main_ingredient": string, "ingredients": [{"name": string, "qty": number|null, "unit": string|null}], "steps": string}
+{"title": string, "servings": 2, "minutes": number, "difficulty": "makkelijk"|"gemiddeld"|"moeilijk", "kcal": number, "protein": number, "main_ingredient": string, "ingredients": [{"name": string, "qty": number|null, "unit": string|null}], "steps": string}
 - steps: genummerde stappen gescheiden door nieuwe regels`;
 
 export async function generateRecipe(env: AiEnv, query: string, constraints = '') {
   return parse(await ask(env, `${GEN_PROMPT}\n${constraints}\n\nGerecht: ${query.slice(0, 200)}`));
 }
+
+/** Schat calorieën en eiwitten per portie van een recept. */
+export async function estimateNutrition(env: AiEnv, title: string, servings: number, ingredients: Ingredient[]): Promise<{ kcal: number | null; protein: number | null }> {
+  const out = await ask(env, `Schat de voedingswaarde PER PORTIE van dit gerecht (${servings} porties). Antwoord ENKEL met JSON: {"kcal": number, "protein": number} (kcal en gram eiwit per portie).\nGerecht: ${title.slice(0, 100)}\nIngrediënten:\n${ingredients.slice(0, 40).map(i => `- ${[i.qty ?? '', i.unit ?? '', i.name].join(' ').trim()}`).join('\n')}`);
+  return parseNutrition(out);
+}
+export function parseNutrition(txt: string) {
+  const a = txt.indexOf('{'), b = txt.lastIndexOf('}'); if (a < 0 || b < a) return { kcal: null, protein: null };
+  try { const j = JSON.parse(txt.slice(a, b + 1)); return { kcal: num(j.kcal, 5000), protein: num(j.protein, 500) }; } catch { return { kcal: null, protein: null }; }
+}
+const num = (v: unknown, max: number) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 && n < max ? n : null; };
 
 /** Schat per product de prijs (euro, goedkoopste gangbare verpakking) in een Belgische supermarkt. */
 export async function estimatePrices(env: AiEnv, names: string[], store: string): Promise<Record<string, number>> {
@@ -73,5 +84,5 @@ function parse(txt: string) {
   if (j.error) throw new Error('Geen recept gevonden in deze tekst/afbeelding.');
   const ingredients: Ingredient[] = (j.ingredients ?? []).map((i: any) => ({ name: String(i.name), qty: i.qty ?? undefined, unit: i.unit ?? undefined, dept: guessDept(String(i.name)) }));
   const minutes = Number(j.minutes) > 0 ? Math.round(Number(j.minutes)) : null, difficulty = ['makkelijk', 'gemiddeld', 'moeilijk'].includes(j.difficulty) ? String(j.difficulty) : null;
-  return { title: String(j.title || 'Recept'), servings: Number(j.servings) || 2, minutes, difficulty, main_ingredient: String(j.main_ingredient || ''), ingredients, steps: String(j.steps || '') };
+  return { title: String(j.title || 'Recept'), servings: Number(j.servings) || 2, minutes, difficulty, kcal: num(j.kcal, 5000), protein: num(j.protein, 500), main_ingredient: String(j.main_ingredient || ''), ingredients, steps: String(j.steps || '') };
 }

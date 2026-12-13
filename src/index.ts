@@ -1,9 +1,10 @@
 import { aggregate, groupByDept, type Ingredient } from './shopping.ts';
 import { importFromUrl, pageText } from './importer.ts';
-import { extractRecipe, generateRecipe, aiAvailable, estimatePrices, type AiEnv } from './ai.ts';
+import { extractRecipe, generateRecipe, aiAvailable, estimatePrices, estimateNutrition, type AiEnv } from './ai.ts';
 import { lookup, STORES } from './prices.ts';
 import { validCode, randomCode, MAX_FAILS, BUCKET_MS } from './code.ts';
 import { sanitizePrefs, parsePrefs, constraintText } from './prefs.ts';
+import { sharedPage, num, addDays, validDate, safeImage } from './extras.ts';
 import { searchOnline, fetchMeal, mealToText, mealToRecipe } from './discover.ts';
 
 interface Env extends AiEnv { DB: D1Database; ASSETS: Fetcher }
@@ -14,6 +15,12 @@ const newCode = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => '
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    const sh = url.pathname.match(/^\/r\/([a-f0-9]{32})$/);
+    if (sh) {
+      const r: any = await env.DB.prepare('SELECT r.* FROM shares s JOIN recipes r ON r.id=s.recipe_id AND r.household=s.household WHERE s.token=?').bind(sh[1]).first();
+      if (!r) return new Response('Dit gedeelde recept bestaat niet meer.', { status: 404 });
+      return new Response(sharedPage({ ...r, ingredients: JSON.parse(r.ingredients) }, url.searchParams.has('print')), { headers: { 'content-type': 'text/html; charset=utf-8', 'referrer-policy': 'no-referrer' } });
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     try { return await route(req, url, env); }
     catch (e: any) { return json({ error: e.message || 'Fout' }, 500); }
@@ -117,8 +124,8 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
   }
   if (path === '/recipes' && m === 'POST') {
     const r: any = await req.json();
-    const res = await db.prepare('INSERT INTO recipes (household,title,source_url,servings,ingredients,steps,main_ingredient,image,minutes,difficulty,labels,created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(hh, r.title, r.source_url ?? null, r.servings ?? 2, JSON.stringify(r.ingredients ?? []), r.steps ?? '', (r.main_ingredient ?? '').toLowerCase(), r.image ?? null, r.minutes ?? null, r.difficulty ?? null, JSON.stringify(cleanLabels(r.labels)), Date.now()).run();
+    const res = await db.prepare('INSERT INTO recipes (household,title,source_url,servings,ingredients,steps,main_ingredient,image,minutes,difficulty,labels,kcal,protein,created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(hh, r.title, r.source_url ?? null, r.servings ?? 2, JSON.stringify(r.ingredients ?? []), r.steps ?? '', (r.main_ingredient ?? '').toLowerCase(), r.image ?? null, r.minutes ?? null, r.difficulty ?? null, JSON.stringify(cleanLabels(r.labels)), num(r.kcal, 5000), num(r.protein, 500), Date.now()).run();
     return json({ id: res.meta.last_row_id });
   }
   if (path === '/recipes/import' && m === 'POST') {
@@ -146,17 +153,75 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
     return json(await generateRecipe(env, String(((await req.json()) as any).query || ''), constraintText(prefs)));
   }
 
+  if (path === '/ai/nutrition' && m === 'POST') {
+    if (!aiAvailable(env)) throw new Error('AI is nog niet ingesteld.');
+    const b: any = await req.json();
+    return json(await estimateNutrition(env, String(b.title || ''), Number(b.servings) || 2, Array.isArray(b.ingredients) ? b.ingredients : []));
+  }
+
+  // Weken kopiëren en sjablonen (enkel lege plekken worden ingevuld, bestaande planning blijft)
+  const applyRows = async (rows: { dow: number; slot: string; recipe_id: number | null; note: string }[], week: string) => {
+    const stmt = db.prepare('INSERT INTO plan (household,date,slot,recipe_id,note) VALUES (?,?,?,?,?) ON CONFLICT(household,date,slot) DO NOTHING');
+    const ok = rows.filter(r => r.dow >= 0 && r.dow < 7);
+    if (ok.length) await db.batch(ok.map(r => stmt.bind(hh, addDays(week, r.dow), r.slot, r.recipe_id, r.note || '')));
+    return ok.length;
+  };
+  const weekRows = async (from: string) => ((await db.prepare('SELECT date,slot,recipe_id,note FROM plan WHERE household=? AND date BETWEEN ? AND ? AND (recipe_id IS NOT NULL OR note != \'\')').bind(hh, from, addDays(from, 6)).all()).results as any[])
+    .map(p => ({ dow: Math.round((Date.parse(p.date) - Date.parse(from)) / 864e5), slot: p.slot, recipe_id: p.recipe_id, note: p.note }));
+  if (path === '/plan/copy' && m === 'POST') {
+    const { from, to } = (await req.json()) as any; if (!validDate(from) || !validDate(to)) return json({ error: 'Ongeldige week' }, 400);
+    return json({ copied: await applyRows(await weekRows(from), to) });
+  }
+  if (path === '/templates' && m === 'GET') return json(((await db.prepare('SELECT id,name,data FROM templates WHERE household=? ORDER BY id DESC').bind(hh).all()).results as any[]).map(t => ({ id: t.id, name: t.name, count: JSON.parse(t.data).length })));
+  if (path === '/templates' && m === 'POST') {
+    const { name, from } = (await req.json()) as any; if (!validDate(from)) return json({ error: 'Ongeldige week' }, 400);
+    const rows = await weekRows(from); if (!rows.length) return json({ error: 'Deze week is nog leeg.' }, 400);
+    await db.prepare('INSERT INTO templates (household,name,data,created) VALUES (?,?,?,?)').bind(hh, String(name || 'Standaardweek').slice(0, 40), JSON.stringify(rows), Date.now()).run();
+    return json({ ok: true });
+  }
+  const tm = path.match(/^\/templates\/(\d+)(\/apply)?$/);
+  if (tm && m === 'DELETE') { await db.prepare('DELETE FROM templates WHERE id=? AND household=?').bind(tm[1], hh).run(); return json({ ok: true }); }
+  if (tm && tm[2] && m === 'POST') {
+    const { week } = (await req.json()) as any; if (!validDate(week)) return json({ error: 'Ongeldige week' }, 400);
+    const t: any = await db.prepare('SELECT data FROM templates WHERE id=? AND household=?').bind(tm[1], hh).first(); if (!t) return json({ error: 'Sjabloon niet gevonden' }, 404);
+    // alleen recepten die nog bestaan
+    const have = new Set(((await db.prepare('SELECT id FROM recipes WHERE household=?').bind(hh).all()).results as any[]).map(x => x.id));
+    return json({ copied: await applyRows((JSON.parse(t.data) as any[]).filter(r => r.recipe_id == null || have.has(r.recipe_id)), week) });
+  }
+
   let mm = path.match(/^\/recipes\/(\d+)$/);
   if (mm && m === 'PUT') {
     const r: any = await req.json();
-    await db.prepare('UPDATE recipes SET title=?,source_url=?,servings=?,ingredients=?,steps=?,main_ingredient=?,image=?,minutes=?,difficulty=?,labels=? WHERE id=? AND household=?')
-      .bind(r.title, r.source_url ?? null, r.servings ?? 2, JSON.stringify(r.ingredients ?? []), r.steps ?? '', (r.main_ingredient ?? '').toLowerCase(), r.image ?? null, r.minutes ?? null, r.difficulty ?? null, JSON.stringify(cleanLabels(r.labels)), mm[1], hh).run();
+    await db.prepare('UPDATE recipes SET title=?,source_url=?,servings=?,ingredients=?,steps=?,main_ingredient=?,image=?,minutes=?,difficulty=?,labels=?,kcal=?,protein=? WHERE id=? AND household=?')
+      .bind(r.title, r.source_url ?? null, r.servings ?? 2, JSON.stringify(r.ingredients ?? []), r.steps ?? '', (r.main_ingredient ?? '').toLowerCase(), r.image ?? null, r.minutes ?? null, r.difficulty ?? null, JSON.stringify(cleanLabels(r.labels)), num(r.kcal, 5000), num(r.protein, 500), mm[1], hh).run();
     return json({ ok: true });
   }
   if (mm && m === 'DELETE') {
     await db.batch([db.prepare('DELETE FROM recipes WHERE id=? AND household=?').bind(mm[1], hh), db.prepare('DELETE FROM plan WHERE recipe_id=? AND household=?').bind(mm[1], hh)]);
     return json({ ok: true });
   }
+  // Delen via link: een geheime, alleen-lezen pagina per recept
+  mm = path.match(/^\/recipes\/(\d+)\/share$/);
+  if (mm && (m === 'POST' || m === 'DELETE')) {
+    if (!(await db.prepare('SELECT 1 FROM recipes WHERE id=? AND household=?').bind(mm[1], hh).first())) return json({ error: 'Recept niet gevonden' }, 404);
+    if (m === 'DELETE') { await db.prepare('DELETE FROM shares WHERE recipe_id=? AND household=?').bind(mm[1], hh).run(); return json({ ok: true }); }
+    let t: any = await db.prepare('SELECT token FROM shares WHERE recipe_id=? AND household=?').bind(mm[1], hh).first();
+    if (!t) { const token = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); await db.prepare('INSERT INTO shares (token,household,recipe_id,created) VALUES (?,?,?,?)').bind(token, hh, mm[1], Date.now()).run(); t = { token }; }
+    return json({ token: t.token });
+  }
+  // Foto's van zelf gemaakte gerechten
+  mm = path.match(/^\/recipes\/(\d+)\/cooked$/);
+  if (mm && m === 'GET') return json((await db.prepare('SELECT id,date,photo,note,person FROM cooked WHERE household=? AND recipe_id=? ORDER BY date DESC, id DESC LIMIT 30').bind(hh, mm[1]).all()).results);
+  if (mm && m === 'POST') {
+    const b: any = await req.json(), photo = safeImage(b.photo);
+    if (!validDate(b.date) || (!photo && !String(b.note || '').trim())) return json({ error: 'Voeg een foto of opmerking toe.' }, 400);
+    if (photo.length > 900_000) return json({ error: 'Foto is te groot.' }, 413);
+    if (!(await db.prepare('SELECT 1 FROM recipes WHERE id=? AND household=?').bind(mm[1], hh).first())) return json({ error: 'Recept niet gevonden' }, 404);
+    await db.prepare('INSERT INTO cooked (household,recipe_id,date,photo,note,person,created) VALUES (?,?,?,?,?,?,?)').bind(hh, mm[1], b.date, photo || null, String(b.note || '').slice(0, 300), String(b.person || '').slice(0, 40), Date.now()).run();
+    return json({ ok: true });
+  }
+  const cm = path.match(/^\/cooked\/(\d+)$/);
+  if (cm && m === 'DELETE') { await db.prepare('DELETE FROM cooked WHERE id=? AND household=?').bind(cm[1], hh).run(); return json({ ok: true }); }
   mm = path.match(/^\/recipes\/(\d+)\/rate$/);
   if (mm && m === 'POST') {
     const { person, stars } = (await req.json()) as any;

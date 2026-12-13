@@ -27,7 +27,7 @@ export function fmtQty(qty, unit = '', mode = 'auto') {
 /** Hoeveelheid herschalen van `from` naar `to` personen. */
 export const scaleQty = (qty, from, to) => (qty > 0 && from > 0 ? (qty * to) / from : qty);
 
-const MEAT = ['kip', 'rund', 'varken', 'gehakt', 'spek', 'ham', 'worst', 'lam', 'biefstuk', 'kalf', 'eend', 'kalkoen', 'chorizo', 'salami', 'bacon'];
+export const MEAT = ['kip', 'rund', 'varken', 'gehakt', 'spek', 'ham', 'worst', 'lam', 'biefstuk', 'kalf', 'eend', 'kalkoen', 'chorizo', 'salami', 'bacon'];
 export const FISH = ['vis', 'zalm', 'tonijn', 'kabeljauw', 'garnaal', 'garnalen', 'haring', 'makreel', 'forel', 'tong', 'schol', 'pangasius', 'mosselen', 'inktvis', 'kreeft', 'sardien', 'ansjovis', 'scampi', 'zeewolf', 'koolvis'];
 export const DIET_WORDS = {
   vegetarisch: [...MEAT, ...FISH],
@@ -67,3 +67,20 @@ export const relTime = (ts, now = Date.now()) => {
   const m = Math.round((now - ts) / 60000);
   return m < 2 ? 'zojuist' : m < 60 ? `${m} min geleden` : m < 1440 ? `${Math.round(m / 60)} uur geleden` : `${Math.round(m / 1440)} dagen geleden`;
 };
+
+/** Soort gerecht voor de statistieken: vlees, vis of vegetarisch. */
+export const kind = r => (MEAT.some(w => hasWord(textOf(r), w)) ? 'vlees' : isFish(r) ? 'vis' : 'vegetarisch');
+
+/** Tijden in een stap herkennen ("20-25 minuten", "1 uur", "30 sec") als seconden (bovengrens van een bereik). */
+export function parseDurations(text) {
+  const out = [], re = /(\d+(?:[.,]\d+)?)(?:\s*(?:-|tot)\s*(\d+(?:[.,]\d+)?))?\s*(uur|u|minuten|minuut|min|seconden|seconde|sec)(?![a-zà-ÿ])/gi;
+  for (const m of String(text ?? '').matchAll(re)) {
+    const v = parseFloat((m[2] || m[1]).replace(',', '.')), u = m[3].toLowerCase(), secs = Math.round(v * (u === 'uur' || u === 'u' ? 3600 : u.startsWith('sec') ? 1 : 60));
+    if (secs > 0 && secs <= 86400) out.push({ secs, label: m[0].trim() });
+  }
+  return out;
+}
+export const clock = secs => { const s = Math.max(0, Math.round(secs)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+
+/** Totalen (kcal en eiwit per persoon) van de geplande recepten van een dag. */
+export const dayTotals = recipes => recipes.reduce((a, r) => ({ kcal: a.kcal + (r.kcal || 0), protein: a.protein + (r.protein || 0), known: a.known + (r.kcal ? 1 : 0) }), { kcal: 0, protein: 0, known: 0 });
