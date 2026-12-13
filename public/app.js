@@ -40,7 +40,7 @@ const IC = {
   key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
   out: '<path d="M9 4H6a2 2 0 00-2 2v12a2 2 0 002 2h3M15 8l4 4-4 4M19 12H9"/>', palette: '<path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.4-2-.7-1.3.1-2.6 1.6-2.6H17a4 4 0 004-4c0-5-4-9.4-9-9.4z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/>', fish: '<path d="M3 12c3-5 9-6 13-3l5-3v12l-5-3c-4 3-10 2-13-3z"/><circle cx="8" cy="11" r=".8"/>', share: '<path d="M12 15V3M8 7l4-4 4 4M5 12v7h14v-7"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', minus: '<path d="M5 12h14"/>', check: '<path d="M5 12l5 5 9-10"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', cook: '<path d="M4 11h16v3a6 6 0 01-6 6h-4a6 6 0 01-6-6zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', minus: '<path d="M5 12h14"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', check: '<path d="M5 12l5 5 9-10"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', cook: '<path d="M4 11h16v3a6 6 0 01-6 6h-4a6 6 0 01-6-6zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
 };
 // Metaballs-loader: twee bolletjes die in elkaar vloeien (SVG-filter, geen extra bibliotheek)
 let mbN = 0;
@@ -48,7 +48,9 @@ const loader = (size = 36, text = '') => { const id = 'mb' + ++mbN; return `<spa
 const ic = n => `<svg class="i" viewBox="0 0 24 24">${IC[n]}</svg>`;
 const bg = (img, shade = '') => `background-image:${shade}url('${esc(img || '')}')`;
 const SHADE = 'linear-gradient(transparent 25%,rgba(0,0,0,.72)),';
-const avg = r => { const v = Object.values(r.ratings || {}); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+// Favoriet = iemand van het huishouden heeft het gerecht een sterretje gegeven
+const isFav = r => Object.values(r.ratings || {}).some(v => v >= 4);
+const avg = r => (isFav(r) ? 1 : 0);
 
 // Geluidje bij acties (iPhone laat websites niet trillen, daarom enkel geluid)
 let ac;
@@ -226,7 +228,7 @@ function pickRecipe(date, slot, cur) {
 const metaBits = r => L.meta ? [r.minutes ? `${r.minutes} min` : '', r.difficulty || ''].filter(Boolean) : [];
 const meta = r => metaBits(r).map(x => x + ' · ').join('');
 const rc = ({ r, hits, total }) => `<button class="rc" data-id="${r.id}"><div class="pic" style="width:64px;height:64px;${bg(r.image)}">${r.image ? '' : ic('fork')}</div><div class="rb"><b>${total > 1 ? `<span class="muted">${hits}/${total} · </span>` : ''}${esc(r.title)}</b>
-  <div class="muted">${meta(r)}${r.eaten_count}× gegeten${avg(r) ? ` · ★ ${avg(r).toFixed(1)}` : ''}</div></div></button>`;
+  <div class="muted">${meta(r)}${r.eaten_count}× gegeten${isFav(r) ? ' · ★' : ''}</div></div></button>`;
 
 /* ---------- Zoeken: eigen + online + AI ---------- */
 function renderSearch() {
@@ -259,7 +261,7 @@ function renderDb() {
     const q = $('#q')?.value || '', f = S.filter;
     let list = search(q).map(x => x.r);
     if (f === 'eaten') list = list.filter(r => r.eaten_count > 0).sort((a, b) => (b.last_eaten || '').localeCompare(a.last_eaten || ''));
-    if (f === 'fav') list = list.filter(r => avg(r) >= 4);
+    if (f === 'fav') list = list.filter(isFav);
     if (S.label) list = list.filter(r => (r.labels || []).includes(S.label));
     $('#grid').innerHTML = list.map(r => `<button class="gc" data-id="${r.id}"><div class="pic" style="${bg(r.image)}">${r.image ? '' : ic('fork')}</div><div class="t"><b>${esc(r.title)}</b><span class="muted">${f === 'eaten' ? `${r.eaten_count}× · ${r.last_eaten}` : metaBits(r).concat(`${r.ingredients.length} ingrediënten`).slice(0, 2).join(' · ')}</span></div></button>`).join('') || '<p class="muted">Niets gevonden.</p>';
     $('#grid').querySelectorAll('.gc').forEach(b => b.onclick = () => openMine(S.recipes.find(r => r.id === +b.dataset.id)));
@@ -296,7 +298,7 @@ function viewRecipe(r, ctx, people = L.scale ? S.prefs.people : r.servings) {
   app.innerHTML = `<div class="dhero" style="${bg(r.image, 'linear-gradient(transparent 55%,var(--bg)),')}"><button class="round" id="back">${ic('back')}</button><button class="round r" id="edit">${ic('edit')}</button></div>
   <h1 style="font-size:1.6rem">${esc(r.title)}</h1>
   <div class="chips">${r.minutes && L.meta ? `<span>${ic('clock')} ${r.minutes} min</span>` : ''}${r.difficulty && L.meta ? `<span>${esc(r.difficulty)}</span>` : ''}<span>${r.eaten_count}× gegeten</span>${(r.labels || []).map(l => `<span>${esc(l)}</span>`).join('')}</div>
-  <div class="stars">Jouw score ${[1, 2, 3, 4, 5].map(n => `<button data-n="${n}" class="${(r.ratings[S.person] || 0) >= n ? 'on' : ''}">★</button>`).join('')}</div>
+  <button class="favbtn ${(r.ratings[S.person] || 0) >= 4 ? 'on' : ''}" id="fav">${ic('star')} ${(r.ratings[S.person] || 0) >= 4 ? 'Favoriet' : 'Toevoegen aan favorieten'}</button>
   ${r.source_url ? `<a class="pri big" href="${esc(r.source_url)}" target="_blank" rel="noopener">${ic('play')} ${vid ? 'Bekijk video' : 'Bekijk bron'}</a>` : ''}
   <div class="opt"><span><b>Personen</b>${people !== r.servings ? `<small>Recept is voor ${r.servings}</small>` : ''}</span><div class="stepper"><button id="pm" aria-label="Minder">${ic('minus')}</button><b>${people}</b><button id="pp" aria-label="Meer">${ic('plus')}</button></div></div>
   <h2>Ingrediënten</h2><div class="card" style="padding:4px 14px">${r.ingredients.map(i => `<label class="ck"><input type="checkbox"><span>${esc(ingLine(i, r.servings, people))}</span></label>`).join('') || '<p class="muted">Nog geen ingrediënten.</p>'}</div>
@@ -307,7 +309,7 @@ function viewRecipe(r, ctx, people = L.scale ? S.prefs.people : r.servings) {
   $('#pm').onclick = () => { tick(); viewRecipe(r, ctx, Math.max(1, people - 1)); }; $('#pp').onclick = () => { tick(); viewRecipe(r, ctx, Math.min(20, people + 1)); };
   if ($('#cook')) $('#cook').onclick = () => cookMode(r, people, steps, () => viewRecipe(r, ctx, people));
   if ($('#rm')) $('#rm').onclick = async () => { await api('/plan', { method: 'PUT', body: { date: ctx.d, slot: ctx.s, recipe_id: null } }); render(); };
-  app.querySelectorAll('.stars button').forEach(b => b.onclick = async () => { await api(`/recipes/${r.id}/rate`, { method: 'POST', body: { person: S.person, stars: +b.dataset.n } }); await loadRecipes(); viewRecipe(S.recipes.find(x => x.id === r.id), ctx, people); });
+  $('#fav').onclick = async () => { tick(); await api(`/recipes/${r.id}/rate`, { method: 'POST', body: { person: S.person, stars: (r.ratings[S.person] || 0) >= 4 ? 0 : 5 } }); await loadRecipes(); viewRecipe(S.recipes.find(x => x.id === r.id), ctx, people); };
 }
 
 /* ---------- Recept bewerken / importeren ---------- */

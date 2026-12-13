@@ -160,7 +160,8 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
   mm = path.match(/^\/recipes\/(\d+)\/rate$/);
   if (mm && m === 'POST') {
     const { person, stars } = (await req.json()) as any;
-    await db.prepare('INSERT INTO ratings (recipe_id,person,stars) VALUES (?,?,?) ON CONFLICT(recipe_id,person) DO UPDATE SET stars=excluded.stars').bind(mm[1], person, stars).run();
+    if (!(stars > 0)) await db.prepare('DELETE FROM ratings WHERE recipe_id=? AND person=?').bind(mm[1], person).run();
+    else await db.prepare('INSERT INTO ratings (recipe_id,person,stars) VALUES (?,?,?) ON CONFLICT(recipe_id,person) DO UPDATE SET stars=excluded.stars').bind(mm[1], person, stars).run();
     return json({ ok: true });
   }
 

@@ -90,3 +90,5 @@ nav{justify-content:space-between}
 .item{display:flex;align-items:center;justify-content:space-between;gap:10px}.item label{display:flex;align-items:center;gap:12px;flex:1;min-width:0}
 .price{border:0;background:var(--card2);color:var(--tx);border-radius:12px;padding:6px 10px;font-size:.85rem;white-space:nowrap;font-variant-numeric:tabular-nums}.price.est{color:var(--mut)}
 .item.done .price{opacity:.5}
+.favbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0;padding:13px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:1rem}
+.favbtn.on{background:var(--ac);color:var(--acon);border-color:transparent}.favbtn.on svg{fill:currentColor}
