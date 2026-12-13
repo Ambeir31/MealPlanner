@@ -160,3 +160,12 @@ nav button{border-radius:25px}nav button.on{border-radius:25px}
 .mv7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px}.mv7 button{border:0;background:var(--card2);color:var(--tx);border-radius:12px;padding:7px 0;display:flex;flex-direction:column;align-items:center}.mv7 small{font-size:.65rem;text-transform:uppercase;color:var(--mut)}.mv7 .tdy{outline:2px solid var(--ac)}.mv7 .cur{opacity:.35}
 .lbt select,.lbt input{margin:4px 0}.lbt .row{margin-top:8px}
 .tact{display:flex;align-items:center;gap:10px}.avatar.addb{background:var(--card2);color:var(--tx);display:flex;align-items:center;justify-content:center;padding:0;border:1px solid var(--line)}
+/* database: weergave kiezen */
+.frow{display:flex;align-items:center;justify-content:space-between;gap:10px}.frow .chips{margin:10px 0}
+.vsel{width:auto;max-width:48%;padding:9px 30px 9px 12px;border-radius:14px;margin:0;font-size:.85rem;background-color:var(--card);border:1px solid var(--line);-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.grid.g3{grid-template-columns:repeat(3,1fr);gap:8px}.g3 .gc .pic{height:84px}.g3 .gc div.t{padding:7px 8px}.g3 .gc b{font-size:.78rem;line-height:1.2}.g3 .gc .muted{display:none}.g3 .gc{border-radius:18px}
+.grid.g1{grid-template-columns:1fr}.g1 .gc .pic{height:200px}.g1 .gc b{font-size:1.1rem}
+.grid.l,.grid.c{grid-template-columns:1fr;gap:8px}
+.gc.row{display:flex;align-items:center;gap:12px;padding:8px;border-radius:20px}.gc.row .pic{width:64px;height:64px;border-radius:12px;flex:none}.gc.row .t{padding:0;min-width:0;flex:1}
+.gc.cp{padding:12px 14px;border-radius:16px}.gc.cp b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem}.gc.cp .muted{flex:none;font-size:.78rem}.gc.cp .fv svg{width:16px;height:16px;fill:var(--ac);stroke:var(--ac)}
+.vrow{display:flex;justify-content:flex-end;margin:-2px 0 10px}.vrow .vsel{max-width:none}

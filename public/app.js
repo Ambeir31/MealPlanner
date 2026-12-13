@@ -2,7 +2,7 @@ import { PALETTE, onColor, fmtQty, scaleQty, blockedBy, isFish, shareText, relTi
 const $ = s => document.querySelector(s), app = $('#app'), nav = $('#tabs');
 const jget = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } };
 // Per toestel: uiterlijk en gebruik
-const L = { pattern: 'standaard', theme: 'auto', size: 'm', meta: true, scale: true, accent: 'groen', awake: true, sound: false, hideCode: false, units: 'auto', store: localStorage.store || 'colruyt', ...jget('look', {}) };
+const L = { dbview: 'g2', pattern: 'standaard', theme: 'auto', size: 'm', meta: true, scale: true, accent: 'groen', awake: true, sound: false, hideCode: false, units: 'auto', store: localStorage.store || 'colruyt', ...jget('look', {}) };
 const saveL = () => { localStorage.look = JSON.stringify(L); localStorage.store = L.store; applyLook(); };
 const dark = () => L.pattern === 'storm' || (!['desert', 'polar'].includes(L.pattern) && (L.theme === 'dark' || (L.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)));
 function applyLook() {
@@ -312,15 +312,21 @@ function renderDb() {
     if (f === 'eaten') list = list.filter(r => r.eaten_count > 0).sort((a, b) => (b.last_eaten || '').localeCompare(a.last_eaten || ''));
     if (f === 'fav') list = list.filter(isFav);
     if (S.label) list = list.filter(r => (r.labels || []).includes(S.label));
-    $('#grid').innerHTML = list.map(r => `<button class="gc" data-id="${r.id}"><div class="pic" style="${bg(r.image)}">${r.image ? '' : ic('fork')}</div><div class="t"><b>${esc(r.title)}</b><span class="muted">${f === 'eaten' ? `${r.eaten_count}× · ${r.last_eaten}` : metaBits(r).concat(`${r.ingredients.length} ingrediënten`).slice(0, 2).join(' · ')}</span></div></button>`).join('') || '<p class="muted">Niets gevonden.</p>';
+    const v = L.dbview, info = r => f === 'eaten' ? `${r.eaten_count}× · ${r.last_eaten}` : metaBits(r).concat(`${r.ingredients.length} ingrediënten`).slice(0, 2).join(' · ');
+    $('#grid').className = 'grid ' + v;
+    $('#grid').innerHTML = list.map(r => v === 'c'
+      ? `<button class="gc row cp" data-id="${r.id}"><b>${esc(r.title)}</b>${isFav(r) ? `<span class="fv">${ic('star')}</span>` : ''}<span class="muted">${esc(info(r))}</span></button>`
+      : `<button class="gc ${v === 'l' ? 'row' : ''}" data-id="${r.id}"><div class="pic" style="${bg(r.image)}">${r.image ? '' : ic('fork')}</div><div class="t"><b>${esc(r.title)}</b><span class="muted">${esc(info(r))}</span></div></button>`).join('') || '<p class="muted">Niets gevonden.</p>';
     $('#grid').querySelectorAll('.gc').forEach(b => b.onclick = () => openMine(S.recipes.find(r => r.id === +b.dataset.id)));
   };
   app.innerHTML = `${topbar('Database', `${S.recipes.length} recepten`, `<button class="avatar addb" id="add" aria-label="Nieuw recept">${ic('plus')}</button>`)}${S.pending ? '<div class="chips"><span class="on">Kies een recept om in te plannen</span></div>' : ''}
   <div class="search">${ic('search')}<input id="q" placeholder="Zoek in je recepten"></div>
-  <div class="chips">${[['all', 'Alles'], ['eaten', 'Gegeten'], ['fav', 'Favorieten']].map(([k, l]) => `<button data-f="${k}" class="${S.filter === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="frow"><div class="chips">${[['all', 'Alles'], ['eaten', 'Gegeten'], ['fav', 'Favorieten']].map(([k, l]) => `<button data-f="${k}" class="${S.filter === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+  <div class="vrow"><select id="view" class="vsel" aria-label="Weergave">${[['g2', 'Raster · 2 per rij'], ['g3', 'Raster · 3 per rij'], ['g1', 'Groot · 1 per rij'], ['l', 'Lijst met foto'], ['c', 'Compact · enkel titels']].map(([k, l]) => `<option value="${k}" ${L.dbview === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
   ${allLabels().length ? `<div class="chips scroll">${allLabels().map(l => `<button data-l="${esc(l)}" class="${S.label === l ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>` : ''}
   <div id="grid" class="grid"></div>`;
   bindTop(); draw(); $('#q').oninput = draw; $('#add').onclick = () => editRecipe();
+  $('#view').onchange = e => { L.dbview = e.target.value; saveL(); draw(); };
   app.querySelectorAll('.chips.scroll').forEach(el => el.classList.toggle('fade', el.scrollWidth > el.clientWidth + 2));
   app.querySelectorAll('.chips button[data-f]').forEach(b => b.onclick = () => { S.filter = b.dataset.f; renderDb(); });
   app.querySelectorAll('.chips button[data-l]').forEach(b => b.onclick = () => { S.label = S.label === b.dataset.l ? '' : b.dataset.l; renderDb(); });
