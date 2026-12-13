@@ -1,21 +1,17 @@
 // Zuivere hulpfuncties (zonder pagina-afhankelijkheden), zodat ze getest kunnen worden.
 
-export const PALETTE = [
-  { id: 'groen', name: 'Groen', light: '#2f8f6b', dark: '#5fd0a4' },
-  { id: 'turquoise', name: 'Turquoise', light: '#12878f', dark: '#55d6dd' },
-  { id: 'blauw', name: 'Blauw', light: '#2f6fdb', dark: '#7aa8ff' },
-  { id: 'indigo', name: 'Indigo', light: '#5b50d6', dark: '#a39bff' },
-  { id: 'paars', name: 'Paars', light: '#9b4fd0', dark: '#cf9bff' },
-  { id: 'roze', name: 'Roze', light: '#d6457f', dark: '#ff8fb8' },
-  { id: 'rood', name: 'Rood', light: '#d1453b', dark: '#ff8d84' },
-  { id: 'grafiet', name: 'Grafiet', light: '#3a4750', dark: '#c3ccd2' },
-];
+// Paletten in OKLCH: elke kleur heeft dezelfde lichtheid (licht .55, donker .80), enkel de tint verschilt
+const ok = (l, c, h) => `oklch(${l} ${c} ${h})`;
+export const PALETTE = [['groen', 'Groen', 160, .13], ['turquoise', 'Turquoise', 205, .11], ['blauw', 'Blauw', 255, .16], ['indigo', 'Indigo', 280, .17],
+  ['paars', 'Paars', 310, .17], ['roze', 'Roze', 355, .17], ['rood', 'Rood', 25, .18], ['grafiet', 'Grafiet', 240, .03]]
+  .map(([id, name, h, c]) => ({ id, name, light: ok(.55, c, h), dark: ok(.8, Math.min(c, .15), h) }));
 
-/** Leesbare tekstkleur (wit of donker) op een achtergrondkleur. */
-export function onColor(hex) {
-  const n = parseInt(hex.replace('#', ''), 16), ch = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-  const L = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
-  return L > 0.4 ? '#0b1411' : '#ffffff';
+/** Leesbare tekstkleur (wit of donker) op een kleur in OKLCH (of hex). */
+export function onColor(color) {
+  const m = /^oklch\(\s*([\d.]+)/.exec(color);
+  if (m) return +m[1] > 0.72 ? '#0b1411' : '#ffffff';
+  const n = parseInt(color.replace('#', ''), 16), ch = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2] > 0.4 ? '#0b1411' : '#ffffff';
 }
 
 /** Hoeveelheid netjes tonen: 1500 g -> "1,5 kg" (auto) of altijd g/ml (basic). */

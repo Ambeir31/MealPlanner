@@ -1,5 +1,6 @@
-:root{--bg:#f3f5f4;--card:#fff;--card2:#eef1ef;--line:#e3e8e5;--tx:#14201b;--mut:#7a8680;--ac:#2f8f6b;--acon:#fff;--acsoft:color-mix(in srgb,var(--ac) 16%,transparent);--glass:rgba(255,255,255,.72);--sh:0 8px 28px rgba(20,40,30,.10);--danger:#c0392b;background:var(--bg);min-height:100%}
-:root[data-theme=dark]{--bg:#0d1210;--card:rgba(255,255,255,.06);--card2:rgba(255,255,255,.09);--line:rgba(255,255,255,.09);--tx:#eef3f0;--mut:#8fa097;--glass:rgba(22,30,27,.66);--sh:0 8px 30px rgba(0,0,0,.45);--danger:#ff8a80;background:radial-gradient(120% 60% at 80% -10%,color-mix(in srgb,var(--ac) 22%,#0d1210) 0,#0d1210 60%),#0d1210}
+:root{--bg:oklch(.965 .004 165);--card:oklch(1 0 0);--card2:oklch(.952 .006 165);--line:rgb(0 0 0 / .1);--tx:oklch(.24 .02 165);--mut:oklch(.56 .02 165);--ac:oklch(.55 .13 160);--acon:#fff;--acsoft:color-mix(in oklch,var(--ac) 16%,transparent);--glass:oklch(1 0 0 / .72);--sh:0 8px 28px rgb(20 40 30 / .1);--danger:oklch(.55 .19 28);background:var(--bg);min-height:100%}
+/* Donker: diepte door lichtere vlakken (schaduwen zie je amper), met een fijne lichte rand bovenaan */
+:root[data-theme=dark]{--bg:oklch(.17 .012 165);--card:oklch(.225 .012 165);--card2:oklch(.28 .013 165);--line:rgb(255 255 255 / .1);--tx:oklch(.96 .008 165);--mut:oklch(.72 .02 165);--glass:oklch(.3 .014 165 / .7);--sh:inset 0 1px 0 rgb(255 255 255 / .07);--danger:oklch(.75 .14 25);background:var(--bg);background:radial-gradient(in oklch 120% 60% at 80% -10%,color-mix(in oklch,var(--ac) 22%,oklch(.17 .012 165)) 0,oklch(.17 .012 165) 60%),oklch(.17 .012 165)}
 :root[data-size=s]{font-size:93.75%}:root[data-size=l]{font-size:112.5%}:root[data-size=xl]{font-size:125%}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;min-height:100vh;min-height:100dvh;font:1rem/1.35 -apple-system,system-ui,'Segoe UI',sans-serif;background:transparent;color:var(--tx);padding-bottom:130px}
@@ -7,7 +8,7 @@ main{padding:calc(14px + env(safe-area-inset-top)) 16px 0;max-width:640px;margin
 h1{font-size:1.7rem;margin:0;letter-spacing:-.02em}h2{font-size:1.25rem;margin:22px 0 10px;letter-spacing:-.01em}h3{margin:18px 0 8px}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.top small{color:var(--mut);display:block}
 .avatar{width:44px;height:44px;border-radius:50%;border:0;background:var(--ac);color:var(--acon);font-weight:700;font-size:1.1rem}
-svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* zwevende menubalk */
 nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:612px;margin:auto;display:flex;padding:7px;border-radius:32px;background:var(--glass);backdrop-filter:blur(24px) saturate(1.7);-webkit-backdrop-filter:blur(24px) saturate(1.7);border:1px solid var(--line);box-shadow:var(--sh);z-index:10}
 nav[hidden]{display:none}
@@ -34,7 +35,7 @@ input::placeholder,textarea::placeholder{color:var(--mut)}input[type=checkbox]{w
 .meal small{opacity:.85;letter-spacing:.06em;text-transform:uppercase;font-size:.7rem}.meal h3{margin:2px 0 0;font-size:1.3rem}
 .meal.empty{background:var(--card)!important;color:var(--mut);border:2px dashed var(--line);box-shadow:none;align-items:center;justify-content:center;gap:6px;min-height:110px}
 .meal.sm{min-height:76px;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;padding:12px}.meal.sm h3{font-size:1rem}.meal.sm.empty{min-height:64px}
-.meal:not(.sm):not(.empty){background-color:#1f4a3b}.meal.sm{background-color:var(--card)}
+.meal:not(.sm):not(.empty){background-color:oklch(.36 .06 165)}.meal.sm{background-color:var(--card)}
 /* blokken */
 .blocks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}.block{border:0;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:16px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:12px;min-height:124px}
 .block .ic{width:44px;height:44px;border-radius:15px;background:var(--acsoft);color:var(--ac);display:flex;align-items:center;justify-content:center}.block b{font-size:1.02rem}.block span{color:var(--mut);font-size:.82rem;display:block}
@@ -58,7 +59,7 @@ a.big{display:block;text-align:center;text-decoration:none;margin:10px 0}a{color
 
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tile{aspect-ratio:1;border:1px solid var(--line);text-align:left;background:var(--card);border-radius:28px;padding:18px;box-shadow:var(--sh);display:flex;flex-direction:column;justify-content:space-between}
 .tile .ic{width:48px;height:48px;border-radius:16px;background:var(--acsoft);color:var(--ac);display:flex;align-items:center;justify-content:center}.tile .ic svg{width:24px;height:24px}
-.tile b{display:block;font-size:1.05rem}.tile span{color:var(--mut);font-size:.82rem}.tile.danger .ic{background:rgba(220,70,60,.14);color:var(--danger)}
+.tile b{display:block;font-size:1.05rem}.tile span{color:var(--mut);font-size:.82rem}.tile.danger .ic{background:oklch(.6 .19 28 / .14);color:var(--danger)}
 button.danger-fill{background:var(--danger);color:#fff}button:disabled{opacity:.4}
 
 /* instellingen: schakelaars, kleuren, stappers */
@@ -92,3 +93,22 @@ nav{justify-content:space-between}
 .item.done .price{opacity:.5}
 .favbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0;padding:13px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--tx);font-size:1rem}
 .favbtn.on{background:var(--ac);color:var(--acon);border-color:transparent}.favbtn.on svg{fill:currentColor}
+
+/* ontwerpregels */
+/* pictogram volgt het gewicht van de tekst ernaast (400 = dun, 600+ = dikker) */
+b svg.i,.pri svg.i,.favbtn svg.i,nav button.on svg.i,.chips .on svg.i,.block b+*,h1 svg.i,h2 svg.i{stroke-width:2.1}
+/* geneste hoeken: binnenstraal = buitenstraal min opvulling */
+nav button{border-radius:25px}nav button.on{border-radius:25px}
+.card input,.card textarea,.card select,.card button.sec,.card a.sec,.card .seg,.card button.pri{border-radius:10px}
+.card .seg button{border-radius:6px}.seg .on{border-radius:14px}.card .seg .on{border-radius:6px}
+.rc .pic{border-radius:12px}.block .ic{border-radius:10px}.tile .ic{border-radius:10px}.meal.sm .pic{border-radius:16px}.cook .ing .pri{border-radius:8px}
+/* carrousel: randen vervagen */
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.chips.scroll::-webkit-scrollbar{display:none}.chips.scroll button{flex:none}
+.chips.scroll.fade{-webkit-mask-image:linear-gradient(90deg,transparent,black 15% 85%,transparent);mask-image:linear-gradient(90deg,transparent,black 15% 85%,transparent)}
+/* pictogramwissel: uitgaand icoon vervaagt */
+.swap{position:relative;display:inline-flex;width:22px;height:22px}.swap svg{transition:opacity .2s,filter .2s,transform .2s}
+.swap svg.out{position:absolute;inset:0;opacity:0;filter:blur(4px);transform:scale(.6)}.swap svg.in{animation:swin .2s ease-out}
+@keyframes swin{from{opacity:0;filter:blur(4px);transform:scale(.6)}}
+/* productfoto's op wit: het wit verdwijnt */
+.prod{mix-blend-mode:multiply}:root[data-theme=dark] .prod{mix-blend-mode:normal;background:#fff;border-radius:12px}
+:root[data-theme=dark] .seg .on{background:oklch(.37 .016 165)}

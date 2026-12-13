@@ -19,7 +19,7 @@ test('dieet, allergie en nooit-lijst', () => {
   assert.equal(blockedBy(r('Soep', ['ui', 'koriander']), { never: ['koriander'] }), 'koriander');
 });
 test('visgerechten herkennen', () => { assert.ok(isFish(r('Zalm met rijst', ['zalmfilet']))); assert.ok(!isFish(r('Kip curry', ['kipfilet']))); });
-test('leesbare tekstkleur', () => { assert.equal(onColor('#2f8f6b'), '#ffffff'); assert.equal(onColor('#5fd0a4'), '#0b1411'); for (const p of PALETTE) assert.match(onColor(p.light), /^#/); });
+test('leesbare tekstkleur', () => { assert.equal(onColor('#2f8f6b'), '#ffffff'); assert.equal(onColor('#5fd0a4'), '#0b1411'); for (const p of PALETTE) { assert.match(p.light, /^oklch\(/); assert.equal(onColor(p.light), '#ffffff'); assert.equal(onColor(p.dark), '#0b1411'); } });
 test('lijst delen', () => {
   const t = shareText([{ dept: 'Groenten', items: [{ name: 'ui', qty: 2, unit: '', checked: false }, { name: 'prei', qty: 1, unit: '', checked: true }] }, { dept: 'Vlees', items: [{ name: 'kip', qty: 1200, unit: 'g', checked: false }] }]);
   assert.equal(t, 'Boodschappenlijst\n\nGroenten\n- 2 ui\n\nVlees\n- 1,2 kg kip');

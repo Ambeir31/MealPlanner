@@ -10,7 +10,7 @@ function applyLook() {
   r.dataset.theme = d ? 'dark' : 'light'; r.dataset.size = L.size;
   const hex = d ? c.dark : c.light; r.style.setProperty('--ac', hex); r.style.setProperty('--acon', onColor(hex));
   localStorage.lookCss = JSON.stringify({ la: c.light, lo: onColor(c.light), da: c.dark, do: onColor(c.dark) });
-  const tc = document.getElementById('tc'); if (tc) tc.content = d ? '#0d1210' : '#f3f5f4';
+  const tc = document.getElementById('tc'); if (tc) tc.content = d ? '#0e1311' : '#f3f5f4';
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => L.theme === 'auto' && applyLook());
 const device = localStorage.device || (localStorage.device = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)));
@@ -45,9 +45,11 @@ const IC = {
 // Metaballs-loader: twee bolletjes die in elkaar vloeien (SVG-filter, geen extra bibliotheek)
 let mbN = 0;
 const loader = (size = 36, text = '') => { const id = 'mb' + ++mbN; return `<span class="ld" role="status" aria-label="${esc(text || 'Laden')}"><svg width="${size}" height="${size}" viewBox="0 0 100 100"><defs><filter id="${id}"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/></filter></defs><g filter="url(#${id})" fill="currentColor"><circle cy="50" r="15" cx="30"><animate attributeName="cx" values="30;70;30" keyTimes="0;.5;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1" dur="1.6s" repeatCount="indefinite"/></circle><circle cy="50" r="15" cx="70"><animate attributeName="cx" values="70;30;70" keyTimes="0;.5;1" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1" dur="1.6s" repeatCount="indefinite"/></circle></g></svg>${text ? `<span>${esc(text)}</span>` : ''}</span>`; };
+// Pictogramwissel: het oude icoon vervaagt (blur) terwijl het nieuwe verschijnt
+function swapIcon(box, name) { const old = box.querySelector('svg'), n = document.createRange().createContextualFragment(ic(name)).firstChild; n.classList.add('in'); old.classList.add('out'); box.append(n); setTimeout(() => old.remove(), 220); }
 const ic = n => `<svg class="i" viewBox="0 0 24 24">${IC[n]}</svg>`;
 const bg = (img, shade = '') => `background-image:${shade}url('${esc(img || '')}')`;
-const SHADE = 'linear-gradient(transparent 25%,rgba(0,0,0,.72)),';
+const SHADE = 'linear-gradient(in oklch, transparent 25%, oklch(0 0 0 / .72)),';
 // Favoriet = iemand van het huishouden heeft het gerecht een sterretje gegeven
 const isFav = r => Object.values(r.ratings || {}).some(v => v >= 4);
 const avg = r => (isFav(r) ? 1 : 0);
@@ -269,9 +271,10 @@ function renderDb() {
   app.innerHTML = `${topbar('Database', `${S.recipes.length} recepten`)}${S.pending ? '<div class="chips"><span class="on">Kies een recept om in te plannen</span></div>' : ''}
   <div class="search">${ic('search')}<input id="q" placeholder="Zoek in je recepten"></div>
   <div class="chips">${[['all', 'Alles'], ['eaten', 'Gegeten'], ['fav', 'Favorieten']].map(([k, l]) => `<button data-f="${k}" class="${S.filter === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-  ${allLabels().length ? `<div class="chips">${allLabels().map(l => `<button data-l="${esc(l)}" class="${S.label === l ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>` : ''}
+  ${allLabels().length ? `<div class="chips scroll">${allLabels().map(l => `<button data-l="${esc(l)}" class="${S.label === l ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>` : ''}
   <div id="grid" class="grid"></div><button class="pri" id="add" style="width:100%;margin-top:16px">${ic('plus')} Nieuw recept</button>`;
   bindTop(); draw(); $('#q').oninput = draw; $('#add').onclick = () => editRecipe();
+  app.querySelectorAll('.chips.scroll').forEach(el => el.classList.toggle('fade', el.scrollWidth > el.clientWidth + 2));
   app.querySelectorAll('.chips button[data-f]').forEach(b => b.onclick = () => { S.filter = b.dataset.f; renderDb(); });
   app.querySelectorAll('.chips button[data-l]').forEach(b => b.onclick = () => { S.label = S.label === b.dataset.l ? '' : b.dataset.l; renderDb(); });
 }
@@ -295,10 +298,10 @@ function viewRecipe(r, ctx, people = L.scale ? S.prefs.people : r.servings) {
   S.sub = true; scrollTo(0, 0);
   const steps = (r.steps || '').split('\n').map(x => x.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean);
   const vid = r.source_url && /instagram|tiktok|youtu/i.test(r.source_url);
-  app.innerHTML = `<div class="dhero" style="${bg(r.image, 'linear-gradient(transparent 55%,var(--bg)),')}"><button class="round" id="back">${ic('back')}</button><button class="round r" id="edit">${ic('edit')}</button></div>
+  app.innerHTML = `<div class="dhero" style="${bg(r.image, 'linear-gradient(in oklch, transparent 55%, var(--bg)),')}"><button class="round" id="back">${ic('back')}</button><button class="round r" id="edit">${ic('edit')}</button></div>
   <h1 style="font-size:1.6rem">${esc(r.title)}</h1>
   <div class="chips">${r.minutes && L.meta ? `<span>${ic('clock')} ${r.minutes} min</span>` : ''}${r.difficulty && L.meta ? `<span>${esc(r.difficulty)}</span>` : ''}<span>${r.eaten_count}× gegeten</span>${(r.labels || []).map(l => `<span>${esc(l)}</span>`).join('')}</div>
-  <button class="favbtn ${(r.ratings[S.person] || 0) >= 4 ? 'on' : ''}" id="fav">${ic('star')} ${(r.ratings[S.person] || 0) >= 4 ? 'Favoriet' : 'Toevoegen aan favorieten'}</button>
+  <button class="favbtn ${(r.ratings[S.person] || 0) >= 4 ? 'on' : ''}" id="fav"><span class="swap">${ic('star')}</span><span class="lbl">${(r.ratings[S.person] || 0) >= 4 ? 'Favoriet' : 'Toevoegen aan favorieten'}</span></button>
   ${r.source_url ? `<a class="pri big" href="${esc(r.source_url)}" target="_blank" rel="noopener">${ic('play')} ${vid ? 'Bekijk video' : 'Bekijk bron'}</a>` : ''}
   <div class="opt"><span><b>Personen</b>${people !== r.servings ? `<small>Recept is voor ${r.servings}</small>` : ''}</span><div class="stepper"><button id="pm" aria-label="Minder">${ic('minus')}</button><b>${people}</b><button id="pp" aria-label="Meer">${ic('plus')}</button></div></div>
   <h2>Ingrediënten</h2><div class="card" style="padding:4px 14px">${r.ingredients.map(i => `<label class="ck"><input type="checkbox"><span>${esc(ingLine(i, r.servings, people))}</span></label>`).join('') || '<p class="muted">Nog geen ingrediënten.</p>'}</div>
@@ -309,7 +312,12 @@ function viewRecipe(r, ctx, people = L.scale ? S.prefs.people : r.servings) {
   $('#pm').onclick = () => { tick(); viewRecipe(r, ctx, Math.max(1, people - 1)); }; $('#pp').onclick = () => { tick(); viewRecipe(r, ctx, Math.min(20, people + 1)); };
   if ($('#cook')) $('#cook').onclick = () => cookMode(r, people, steps, () => viewRecipe(r, ctx, people));
   if ($('#rm')) $('#rm').onclick = async () => { await api('/plan', { method: 'PUT', body: { date: ctx.d, slot: ctx.s, recipe_id: null } }); render(); };
-  $('#fav').onclick = async () => { tick(); await api(`/recipes/${r.id}/rate`, { method: 'POST', body: { person: S.person, stars: (r.ratings[S.person] || 0) >= 4 ? 0 : 5 } }); await loadRecipes(); viewRecipe(S.recipes.find(x => x.id === r.id), ctx, people); };
+  $('#fav').onclick = async () => {
+    tick(); const on = (r.ratings[S.person] || 0) >= 4;
+    await api(`/recipes/${r.id}/rate`, { method: 'POST', body: { person: S.person, stars: on ? 0 : 5 } });
+    if (on) delete r.ratings[S.person]; else r.ratings[S.person] = 5; loadRecipes();
+    const b = $('#fav'); b.classList.toggle('on', !on); b.querySelector('.lbl').textContent = on ? 'Toevoegen aan favorieten' : 'Favoriet'; swapIcon(b.querySelector('.swap'), 'star');
+  };
 }
 
 /* ---------- Recept bewerken / importeren ---------- */
