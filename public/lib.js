@@ -1,18 +1,20 @@
 // Zuivere hulpfuncties (zonder pagina-afhankelijkheden), zodat ze getest kunnen worden.
 
 export const PALETTE = [
-  { id: 'groen', name: 'Groen', light: '#2f8f6b', dark: '#5fd0a4' },
-  { id: 'turquoise', name: 'Turquoise', light: '#12878f', dark: '#55d6dd' },
-  { id: 'blauw', name: 'Blauw', light: '#2f6fdb', dark: '#7aa8ff' },
-  { id: 'indigo', name: 'Indigo', light: '#5b50d6', dark: '#a39bff' },
-  { id: 'paars', name: 'Paars', light: '#9b4fd0', dark: '#cf9bff' },
-  { id: 'roze', name: 'Roze', light: '#d6457f', dark: '#ff8fb8' },
-  { id: 'rood', name: 'Rood', light: '#d1453b', dark: '#ff8d84' },
-  { id: 'grafiet', name: 'Grafiet', light: '#3a4750', dark: '#c3ccd2' },
+  { id: 'groen', name: 'Groen', light: 'oklch(0.58 0.105 164)', dark: 'oklch(0.78 0.122 165)' },
+  { id: 'turquoise', name: 'Turquoise', light: 'oklch(0.57 0.093 202)', dark: 'oklch(0.81 0.112 200)' },
+  { id: 'blauw', name: 'Blauw', light: 'oklch(0.56 0.178 260)', dark: 'oklch(0.74 0.136 262)' },
+  { id: 'indigo', name: 'Indigo', light: 'oklch(0.52 0.198 281)', dark: 'oklch(0.74 0.142 286)' },
+  { id: 'paars', name: 'Paars', light: 'oklch(0.58 0.196 309)', dark: 'oklch(0.78 0.148 307)' },
+  { id: 'roze', name: 'Roze', light: 'oklch(0.61 0.187 360)', dark: 'oklch(0.78 0.142 358)' },
+  { id: 'rood', name: 'Rood', light: 'oklch(0.59 0.178 28)', dark: 'oklch(0.76 0.139 26)' },
+  { id: 'grafiet', name: 'Grafiet', light: 'oklch(0.39 0.023 238)', dark: 'oklch(0.84 0.013 237)' },
 ];
 
-/** Leesbare tekstkleur (wit of donker) op een achtergrondkleur. */
+/** Leesbare tekstkleur (wit of donker) op een achtergrondkleur (hex of oklch()). */
 export function onColor(hex) {
+  const ok = /^oklch\(\s*([\d.]+)/.exec(hex);
+  if (ok) return Number(ok[1]) > 0.74 ? '#0b1411' : '#ffffff';
   const n = parseInt(hex.replace('#', ''), 16), ch = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   const L = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
   return L > 0.4 ? '#0b1411' : '#ffffff';
