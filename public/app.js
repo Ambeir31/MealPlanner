@@ -165,7 +165,7 @@ function render() {
   ({ home: renderHome, cal: renderCal, search: renderSearch, db: renderDb, shop: renderShop })[S.tab]();
 }
 const greet = () => { const h = new Date().getHours(); return h < 6 ? 'Goeienacht' : h < 12 ? 'Goeiemorgen' : h < 18 ? 'Goeiemiddag' : 'Goeieavond'; };
-const topbar = (title, sub) => `<div class="top"><div><h1>${title}</h1><small>${sub}${S.offline ? ' · offline, wordt later gesynchroniseerd' : ''}</small></div><button class="avatar" id="me">${esc(S.person[0] || '?').toUpperCase()}</button></div>`;
+const topbar = (title, sub, extra = '') => `<div class="top"><div><h1>${title}</h1><small>${sub}${S.offline ? ' · offline, wordt later gesynchroniseerd' : ''}</small></div><div class="tact">${extra}<button class="avatar" id="me">${esc(S.person[0] || '?').toUpperCase()}</button></div></div>`;
 const bindTop = () => { const m = $('#me'); if (m) m.onclick = () => renderSettings(); };
 
 /* ---------- dag + maaltijden ---------- */
@@ -315,11 +315,11 @@ function renderDb() {
     $('#grid').innerHTML = list.map(r => `<button class="gc" data-id="${r.id}"><div class="pic" style="${bg(r.image)}">${r.image ? '' : ic('fork')}</div><div class="t"><b>${esc(r.title)}</b><span class="muted">${f === 'eaten' ? `${r.eaten_count}× · ${r.last_eaten}` : metaBits(r).concat(`${r.ingredients.length} ingrediënten`).slice(0, 2).join(' · ')}</span></div></button>`).join('') || '<p class="muted">Niets gevonden.</p>';
     $('#grid').querySelectorAll('.gc').forEach(b => b.onclick = () => openMine(S.recipes.find(r => r.id === +b.dataset.id)));
   };
-  app.innerHTML = `${topbar('Database', `${S.recipes.length} recepten`)}${S.pending ? '<div class="chips"><span class="on">Kies een recept om in te plannen</span></div>' : ''}
+  app.innerHTML = `${topbar('Database', `${S.recipes.length} recepten`, `<button class="avatar addb" id="add" aria-label="Nieuw recept">${ic('plus')}</button>`)}${S.pending ? '<div class="chips"><span class="on">Kies een recept om in te plannen</span></div>' : ''}
   <div class="search">${ic('search')}<input id="q" placeholder="Zoek in je recepten"></div>
   <div class="chips">${[['all', 'Alles'], ['eaten', 'Gegeten'], ['fav', 'Favorieten']].map(([k, l]) => `<button data-f="${k}" class="${S.filter === k ? 'on' : ''}">${l}</button>`).join('')}</div>
   ${allLabels().length ? `<div class="chips scroll">${allLabels().map(l => `<button data-l="${esc(l)}" class="${S.label === l ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>` : ''}
-  <div id="grid" class="grid"></div><button class="pri" id="add" style="width:100%;margin-top:16px">${ic('plus')} Nieuw recept</button>`;
+  <div id="grid" class="grid"></div>`;
   bindTop(); draw(); $('#q').oninput = draw; $('#add').onclick = () => editRecipe();
   app.querySelectorAll('.chips.scroll').forEach(el => el.classList.toggle('fade', el.scrollWidth > el.clientWidth + 2));
   app.querySelectorAll('.chips button[data-f]').forEach(b => b.onclick = () => { S.filter = b.dataset.f; renderDb(); });
