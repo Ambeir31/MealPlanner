@@ -2,15 +2,17 @@ import { PALETTE, onColor, fmtQty, scaleQty, blockedBy, isFish, shareText, relTi
 const $ = s => document.querySelector(s), app = $('#app'), nav = $('#tabs');
 const jget = (k, d) => { try { return JSON.parse(localStorage[k]) ?? d; } catch { return d; } };
 // Per toestel: uiterlijk en gebruik
-const L = { theme: 'auto', size: 'm', meta: true, scale: true, accent: 'groen', awake: true, sound: false, hideCode: false, units: 'auto', store: localStorage.store || 'colruyt', ...jget('look', {}) };
+const L = { pattern: 'standaard', theme: 'auto', size: 'm', meta: true, scale: true, accent: 'groen', awake: true, sound: false, hideCode: false, units: 'auto', store: localStorage.store || 'colruyt', ...jget('look', {}) };
 const saveL = () => { localStorage.look = JSON.stringify(L); localStorage.store = L.store; applyLook(); };
-const dark = () => L.theme === 'dark' || (L.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+const dark = () => L.pattern === 'storm' || L.theme === 'dark' || (L.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
 function applyLook() {
   const r = document.documentElement, d = dark(), c = PALETTE.find(p => p.id === L.accent) || PALETTE[0];
   r.dataset.theme = d ? 'dark' : 'light'; r.dataset.size = L.size;
-  const hex = d ? c.dark : c.light; r.style.setProperty('--ac', hex); r.style.setProperty('--acon', onColor(hex));
+  // Kleurpatroon 60-30-10: stormgrijs, matzwart en veiligheidsoranje komen uit de stijl, niet uit het palet
+  if (L.pattern === 'storm') { r.dataset.pattern = 'storm'; r.style.removeProperty('--ac'); r.style.removeProperty('--acon'); }
+  else { delete r.dataset.pattern; const hex = d ? c.dark : c.light; r.style.setProperty('--ac', hex); r.style.setProperty('--acon', onColor(hex)); }
   localStorage.lookCss = JSON.stringify({ la: c.light, lo: onColor(c.light), da: c.dark, do: onColor(c.dark) });
-  const tc = document.getElementById('tc'); if (tc) tc.content = d ? '#0e1311' : '#f3f5f4';
+  const tc = document.getElementById('tc'); if (tc) tc.content = L.pattern === 'storm' ? '#5d6773' : d ? '#0e1311' : '#f3f5f4';
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => L.theme === 'auto' && applyLook());
 const device = localStorage.device || (localStorage.device = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)));
@@ -558,8 +560,9 @@ function renderSettings(section) {
       <div class="card"><b>Code wijzigen</b><p class="muted">Kies een nieuwe code van 6 tot 12 cijfers. Andere toestellen moeten daarna de nieuwe code invoeren.</p>
       <input id="newcode" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="Nieuwe code"><p class="warn" id="ce"></p><button class="pri" id="chg" style="width:100%">Code wijzigen</button></div>`,
     naam: `<div class="card"><b>Jouw naam</b><p class="muted">Zo zie je jezelf in de app en bij beoordelingen.</p><input id="nm" value="${esc(S.person)}"><button class="pri" id="svn" style="width:100%">Naam opslaan</button></div>`,
-    look: `<div class="card"><b>Accentkleur</b><div class="swatches">${PALETTE.map(c => `<button class="swatch ${c.id === L.accent ? 'on' : ''}" data-c="${c.id}" aria-label="${c.name}" style="background:${dark() ? c.dark : c.light};color:${onColor(dark() ? c.dark : c.light)}">${c.id === L.accent ? ic('check') : ''}</button>`).join('')}</div></div>
-      <div class="card"><b>Thema</b>${seg('th', [['auto', 'Automatisch'], ['light', 'Licht'], ['dark', 'Donker']], L.theme)}</div>
+    look: `<div class="card"><b>Kleurpatroon</b><p class="muted">Storm volgt de 60-30-10-regel: 60% stormgrijs, 30% matzwart en 10% veiligheidsoranje.</p>${seg('pt', [['standaard', 'Standaard'], ['storm', 'Storm 60·30·10']], L.pattern)}</div>
+      ${L.pattern === 'storm' ? '' : `<div class="card"><b>Accentkleur</b><div class="swatches">${PALETTE.map(c => `<button class="swatch ${c.id === L.accent ? 'on' : ''}" data-c="${c.id}" aria-label="${c.name}" style="background:${dark() ? c.dark : c.light};color:${onColor(dark() ? c.dark : c.light)}">${c.id === L.accent ? ic('check') : ''}</button>`).join('')}</div></div>
+      <div class="card"><b>Thema</b>${seg('th', [['auto', 'Automatisch'], ['light', 'Licht'], ['dark', 'Donker']], L.theme)}</div>`}
       <div class="card"><b>Tekstgrootte</b>${seg('sz', [['s', 'Klein'], ['m', 'Normaal'], ['l', 'Groot'], ['xl', 'Extra groot']], L.size)}</div>`,
     plan: `<div class="card"><div class="opt"><span><b>Standaard aantal personen</b><small>Voor nieuwe recepten, schalen en boodschappen</small></span><div class="stepper"><button id="pm">${ic('minus')}</button><b id="pn">${P.people}</b><button id="pp">${ic('plus')}</button></div></div></div>
       <div class="card"><b>Welke maaltijden plan je?</b>${Object.keys(ALL).map(k => sw('m_' + k, P.meals[k], ALL[k])).join('')}</div>`,
@@ -592,8 +595,9 @@ function renderSettings(section) {
   }
   if (section === 'naam') $('#svn').onclick = () => { if ($('#nm').value.trim()) { localStorage.person = S.person = $('#nm').value.trim(); rawApi('/members', { method: 'POST', body: { name: S.person } }).catch(() => {}); renderSettings(); } };
   if (section === 'look') {
+    bindSeg('pt', v => { L.pattern = v; saveL(); again(); });
     app.querySelectorAll('.swatch').forEach(b => b.onclick = () => { L.accent = b.dataset.c; saveL(); tick(); again(); });
-    bindSeg('th', v => { L.theme = v; saveL(); again(); }); bindSeg('sz', v => { L.size = v; saveL(); again(); });
+    if ($('#th')) bindSeg('th', v => { L.theme = v; saveL(); again(); }); bindSeg('sz', v => { L.size = v; saveL(); again(); });
   }
   if (section === 'plan') {
     const setP = n => { n = Math.min(20, Math.max(1, n)); $('#pn').textContent = n; savePrefs({ people: n }); };

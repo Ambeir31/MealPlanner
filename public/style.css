@@ -124,3 +124,9 @@ nav button{border-radius:25px}nav button.on{border-radius:25px}
 .cook .txt{flex:1 1 auto}.cook .chips{margin:6px 0}.ing p.cur{color:var(--ac);font-weight:600}
 .stack{display:flex;height:22px;border-radius:12px;overflow:hidden;gap:2px;margin:12px 0}.stack i{display:block;min-width:6px}
 .sq{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+/* Kleurpatroon Storm (60-30-10): 60% stormgrijs = achtergrond, 30% matzwart = kaarten, menu en velden, 10% veiligheidsoranje = accenten */
+:root[data-pattern=storm]{--bg:oklch(.5 .02 250);--card:oklch(.2 .005 250);--card2:oklch(.27 .006 250);--line:rgb(255 255 255 / .12);--tx:oklch(.97 .004 250);--mut:oklch(.86 .012 250);--glass:oklch(.2 .005 250 / .88);--sh:0 6px 20px rgb(0 0 0 / .28);--ac:oklch(.7 .2 48);--acon:oklch(.16 .005 250);--danger:oklch(.82 .14 25);background:var(--bg)}
+:root[data-pattern=storm] .card .muted,:root[data-pattern=storm] .block span,:root[data-pattern=storm] .tile span{color:oklch(.8 .01 250)}
+:root[data-pattern=storm] .seg .on{background:oklch(.36 .008 250)}
+:root[data-pattern=storm] .meal:not(.sm):not(.empty){background-color:oklch(.22 .005 250)}
+:root[data-pattern=storm] .dept{color:var(--tx)}:root[data-pattern=storm] .dept::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ac);margin-right:8px}
