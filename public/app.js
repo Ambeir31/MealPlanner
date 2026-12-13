@@ -445,7 +445,7 @@ function editRecipe(r = { title: '', servings: S.prefs.people, ingredients: [], 
   S.sub = true; scrollTo(0, 0);
   let image = r.image || null;
   app.innerHTML = `<div class="top"><h1>${r.id ? 'Recept bewerken' : 'Nieuw recept'}</h1><button class="avatar" id="back" style="background:var(--card2);color:var(--tx)">${ic('back')}</button></div>
-  ${r.id || r.title ? '' : `<div class="card"><b>Importeren</b><input id="url" placeholder="Plak link (website, Instagram, TikTok…)">
+  ${r.id || r.title ? '' : `<div class="card"><b>Importeren</b><input id="url" placeholder="Plak link (website, Instagram of TikTok)">
   <div class="row"><textarea id="cap" rows="2" placeholder="Lukt de link niet? Plak het onderschrift, of spreek het recept in"></textarea><button class="sec mic" id="mic1" aria-label="Inspreken" hidden>${ic('mic')}</button></div>
   <div class="row"><input id="img" type="file" accept="image/*"><button class="pri" id="imp" style="flex:0;white-space:nowrap">Haal recept op</button></div><p class="muted" id="msg">Ingrediënten en werkwijze worden automatisch ingevuld. Een screenshot werkt ook.</p></div>`}
   <div class="card"><input id="t" placeholder="Titel" value="${esc(r.title)}"><input id="m" placeholder="Hoofdingrediënt (bv. kip)" value="${esc(r.main_ingredient || '')}">

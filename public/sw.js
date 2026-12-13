@@ -1,4 +1,4 @@
-const C = 'mp-v31';
+const C = 'mp-v32';
 // Bij elke nieuwe versie een nieuwe naam, zodat telefoons de nieuwe bestanden ophalen
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['/', '/app.js', '/lib.js', '/style.css']))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));

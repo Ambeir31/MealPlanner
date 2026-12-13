@@ -48,13 +48,42 @@ function toRecipe(r: any, url: string) {
   };
 }
 
+/** Is dit een TikTok-link (ook de korte vm.tiktok.com / vt.tiktok.com)? Enkel https en echte TikTok-domeinen. */
+export function isTikTok(url: string): boolean {
+  try { const u = new URL(url); return u.protocol === 'https:' && (u.hostname === 'tiktok.com' || u.hostname.endsWith('.tiktok.com')); } catch { return false; }
+}
+
+/** Zet een (tijdelijke) afbeeldingslink om in een blijvende data-URL zodat de foto niet verloopt. */
+export async function imageToDataUrl(url: string, max = 700_000): Promise<string> {
+  try {
+    if (!/^https:\/\//.test(url)) return '';
+    const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (MealPlanner)' }, signal: AbortSignal.timeout(5000) });
+    const type = res.headers.get('content-type') || '';
+    if (!res.ok || !/^image\/(jpeg|png|webp)/.test(type)) return '';
+    const buf = new Uint8Array(await res.arrayBuffer()); if (buf.length > max) return '';
+    let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    return `data:${type.split(';')[0]};base64,${btoa(bin)}`;
+  } catch { return ''; }
+}
+
+/** TikTok: de officiële oEmbed geeft het onderschrift en de miniatuur van een video, zonder inloggen. */
+export async function tiktokText(url: string): Promise<{ text: string; image: string }> {
+  try {
+    const res = await fetch('https://www.tiktok.com/oembed?url=' + encodeURIComponent(url), { headers: { 'user-agent': 'Mozilla/5.0 (MealPlanner)' }, signal: AbortSignal.timeout(6000) });
+    if (!res.ok) return { text: '', image: '' };
+    const j: any = await res.json();
+    return { text: [j.title, j.author_name ? `(door ${j.author_name})` : ''].filter(Boolean).join('\n').trim(), image: j.thumbnail_url ? await imageToDataUrl(String(j.thumbnail_url)) : '' };
+  } catch { return { text: '', image: '' }; }
+}
+
 /** Platte tekst van een pagina: og:description / og:title / meta description (werkt vaak voor Instagram-onderschriften). */
 export async function pageText(url: string): Promise<{ text: string; image: string }> {
+  if (isTikTok(url)) return tiktokText(url);
   try {
     const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (MealPlanner)' } });
     const html = await res.text();
     const meta = (n: string) => html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${n}["'][^>]+content=["']([^"']*)["']`, 'i'))?.[1] ?? '';
     const dec = (s: string) => s.replace(/&quot;/g, '"').replace(/&#039;|&#x27;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-    return { text: dec([meta('og:title'), meta('og:description') || meta('description')].filter(Boolean).join('\n')).trim(), image: dec(meta('og:image')) };
+    return { text: dec([meta('og:title'), meta('og:description') || meta('description')].filter(Boolean).join('\n')).trim(), image: await imageToDataUrl(dec(meta('og:image'))) };
   } catch { return { text: '', image: '' }; }
 }

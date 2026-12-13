@@ -1,5 +1,5 @@
 import { aggregate, groupByDept, type Ingredient } from './shopping.ts';
-import { importFromUrl, pageText } from './importer.ts';
+import { importFromUrl, pageText, isTikTok } from './importer.ts';
 import { extractRecipe, generateRecipe, aiAvailable, estimatePrices, estimateNutrition, type AiEnv } from './ai.ts';
 import { lookup, STORES } from './prices.ts';
 import { validCode, randomCode, MAX_FAILS, BUCKET_MS } from './code.ts';
@@ -131,10 +131,10 @@ async function route(req: Request, url: URL, env: Env): Promise<Response> {
   if (path === '/recipes/import' && m === 'POST') {
     const { url, text, image } = (await req.json()) as any;
     if (!text && !image && url) {
-      try { return json(await importFromUrl(url)); } catch (e: any) { if (!aiAvailable(env)) throw e; }
+      if (!isTikTok(url)) try { return json(await importFromUrl(url)); } catch (e: any) { if (!aiAvailable(env)) throw e; }
       // Geen gestructureerd recept: lees de tekst van de pagina (bv. Instagram-onderschrift) met AI
       const { text: t, image: pageImg } = await pageText(url);
-      if (!t) throw new Error('Ik kan de tekst van deze link niet lezen. Plak het onderschrift of upload een screenshot.');
+      if (!t) throw new Error(isTikTok(url) ? 'Ik kan het onderschrift van deze TikTok niet ophalen. Plak het onderschrift zelf of upload een screenshot van het recept in de video.' : 'Ik kan de tekst van deze link niet lezen. Plak het onderschrift of upload een screenshot.');
       return json({ ...(await extractRecipe(env, { text: t })), source_url: url, image: pageImg || null });
     }
     if (!aiAvailable(env)) throw new Error('AI is nog niet ingesteld.');
