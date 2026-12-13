@@ -512,21 +512,32 @@ async function renderWeek(msg = '') {
   app.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => { if (confirm('Dit sjabloon verwijderen?')) run(() => api('/templates/' + b.dataset.dl, { method: 'DELETE' }), () => 'Sjabloon verwijderd.'); });
 }
 
-/* ---------- Statistieken ---------- */
+/* ---------- Statistieken: lijngrafiek per week met tabel ---------- */
 const KINDS = [['vlees', 'Vlees', 'oklch(.62 .16 18)'], ['vis', 'Vis', 'oklch(.68 .12 235)'], ['vegetarisch', 'Vegetarisch', 'oklch(.72 .15 150)']];
-async function renderStats(days = 30) {
+function lineChart(weeks, data) {
+  const W = 340, H = 190, pl = 30, pr = 10, pt = 10, pb = 28, max = Math.max(4, ...weeks.flatMap(w => KINDS.map(([k]) => data[w][k]))), top = Math.ceil(max / 2) * 2;
+  const x = i => pl + (weeks.length === 1 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (weeks.length - 1)), y = v => pt + (H - pt - pb) * (1 - v / top);
+  const every = Math.ceil(weeks.length / 6);
+  const grid = [0, .25, .5, .75, 1].map(f => { const v = Math.round(top * f), yy = y(v); return `<line x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}" stroke="currentColor" stroke-opacity=".12"/><text x="${pl - 6}" y="${yy + 4}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".6">${v}</text>`; }).join('');
+  const xl = weeks.map((w, i) => (i % every === 0 || i === weeks.length - 1) ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="currentColor" fill-opacity=".6">${+w.slice(8)}/${+w.slice(5, 7)}</text>` : '').join('');
+  const lines = KINDS.map(([k, , c]) => `<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${weeks.map((w, i) => `${x(i)},${y(data[w][k])}`).join(' ')}"/>${weeks.map((w, i) => `<circle cx="${x(i)}" cy="${y(data[w][k])}" r="3.5" fill="${c}"><title>${k}: ${data[w][k]}</title></circle>`).join('')}`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Aantal maaltijden per week, per soort">${grid}${xl}${lines}</svg>`;
+}
+async function renderStats(count = 12) {
   S.sub = true; nav.hidden = true; scrollTo(0, 0);
-  const to = today(), from = addDays(to, -(days - 1));
-  app.innerHTML = `${settingsHead('Statistieken')}${seg('sp', [[7, '7 dagen'], [30, '30 dagen'], [90, '90 dagen']], days)}<div id="sb" class="spin">${loader(32)}</div>`;
+  const thisWeek = monday(today()), first = addDays(thisWeek, -7 * (count - 1));
+  app.innerHTML = `${settingsHead('Statistieken')}${seg('sp', [[4, '4 weken'], [12, '12 weken'], [26, 'Half jaar']], count)}<div id="sb" class="spin">${loader(32)}</div>`;
   $('#back').onclick = () => render(); bindSeg('sp', v => renderStats(+v));
-  let plan = []; try { plan = await rawApi(`/plan?from=${from}&to=${to}`); } catch {}
-  const rs = plan.map(p => S.recipes.find(r => r.id === p.recipe_id)).filter(Boolean), total = rs.length, cnt = { vlees: 0, vis: 0, vegetarisch: 0 }; rs.forEach(r => cnt[kind(r)]++);
-  const nut = dayTotals(rs);
+  let plan = []; try { plan = await rawApi(`/plan?from=${first}&to=${today()}`); } catch {}
+  const weeks = Array.from({ length: count }, (_, i) => addDays(first, 7 * i)), data = Object.fromEntries(weeks.map(w => [w, { vlees: 0, vis: 0, vegetarisch: 0, n: 0, kcal: 0, kn: 0 }]));
+  for (const p of plan) { const r = S.recipes.find(x => x.id === p.recipe_id), d = r && data[monday(p.date)]; if (!d) continue; d[kind(r)]++; d.n++; if (r.kcal) { d.kcal += r.kcal; d.kn++; } }
+  const total = weeks.reduce((a, w) => a + data[w].n, 0), sum = k => weeks.reduce((a, w) => a + data[w][k], 0);
   if (!$('#sb')) return;
-  $('#sb').outerHTML = total ? `<div class="card"><b>Wat jullie aten</b><div class="stack">${KINDS.map(([k, , c]) => cnt[k] ? `<i style="flex:${cnt[k]};background:${c}"></i>` : '').join('')}</div>
-    ${KINDS.map(([k, l, c]) => `<div class="opt"><span><i class="sq" style="background:${c}"></i> ${l}</span><b>${cnt[k]} <small style="display:inline">(${Math.round(cnt[k] / total * 100)}%)</small></b></div>`).join('')}
-    <p class="muted">${total} gepland${total === 1 ? 'e maaltijd' : 'e maaltijden'} in deze periode. Het soort wordt herkend aan de ingrediënten.</p></div>
-    ${nut.known ? `<div class="card"><b>Gemiddeld per maaltijd</b><p style="margin:6px 0">${Math.round(nut.kcal / nut.known)} kcal${nut.protein ? ` · ${Math.round(nut.protein / nut.known)} g eiwit` : ''} per persoon<br><small class="muted">Op basis van ${nut.known} gerechten met voedingswaarden.</small></p></div>` : ''}`
+  $('#sb').outerHTML = total ? `<div class="card"><b>Maaltijden per week</b><div class="legend">${KINDS.map(([k, l, c]) => `<span><i class="sq" style="background:${c}"></i>${l}</span>`).join('')}</div><div class="chart">${lineChart(weeks, data)}</div></div>
+    <div class="card" style="padding:6px 10px;overflow-x:auto"><table class="tbl"><thead><tr><th>Week van</th>${KINDS.map(([, l, c]) => `<th><i class="sq" style="background:${c}"></i>${l}</th>`).join('')}<th>kcal</th></tr></thead>
+    <tbody>${[...weeks].reverse().map(w => { const d = data[w]; return `<tr><td>${fmt(w, { day: 'numeric', month: 'short' })}</td>${KINDS.map(([k]) => `<td>${d[k] || '–'}</td>`).join('')}<td>${d.kn ? Math.round(d.kcal / d.kn) : '–'}</td></tr>`; }).join('')}</tbody>
+    <tfoot><tr><td>Totaal</td>${KINDS.map(([k]) => `<td>${sum(k)}</td>`).join('')}<td></td></tr></tfoot></table></div>
+    <p class="muted">Aantal geplande maaltijden tot en met vandaag. De kolom kcal is het gemiddelde per maaltijd (per persoon), waar voedingswaarden bekend zijn. Het soort wordt herkend aan de ingrediënten.</p>`
     : '<p class="muted">In deze periode staan geen geplande gerechten.</p>';
 }
 

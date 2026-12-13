@@ -149,3 +149,6 @@ nav button{border-radius:25px}nav button.on{border-radius:25px}
 :root[data-pattern=polar] .seg .on{background:oklch(.975 .006 240)}
 :root[data-pattern=polar] .meal:not(.sm):not(.empty){background-color:oklch(.45 .07 245)}
 :root[data-pattern=polar] .meal.empty{background:var(--card)!important}
+/* statistieken: lijngrafiek en tabel */
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;font-size:.85rem}.chart{color:var(--tx)}
+.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}.tbl th,.tbl td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}.tbl th:first-child,.tbl td:first-child{text-align:left}.tbl th{font-size:.75rem;color:var(--mut);font-weight:600;white-space:nowrap}.tbl tfoot td{font-weight:700;border-bottom:0}.tbl tbody tr:last-child td{border-bottom:1px solid var(--line)}
